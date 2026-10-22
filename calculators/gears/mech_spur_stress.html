@@ -825,8 +825,8 @@
                         <input type="number" id="cpf_output" readonly style="width: 120px; background-color: #d4edda;">
                     </div>
                     <div style="margin-top: 5px; font-size: 0.9em; color: #666;">
-                        Formula: F ≤ 1.0: C<sub>pf</sub> = F/(10D<sub>P</sub>) + 0.025<br>
-                        Formula: 1.0 ≤ F < 15: C<sub>pf</sub> = F/(10D<sub>P</sub>) + 0.0375 + 0.0125F
+                        Formula: F ≤ 1.0: C<sub>pf</sub> = F/(10D<sub>P</sub>) &minus; 0.025<br>
+                        Formula: 1.0 ≤ F < 15: C<sub>pf</sub> = F/(10D<sub>P</sub>) &minus; 0.0375 + 0.0125F<br>(if F/D<sub>P</sub> &lt; 0.5, use F/D<sub>P</sub> = 0.5)
                     </div>
                 </div>
             </div>
@@ -1760,9 +1760,9 @@
             if (!isNaN(F) && !isNaN(DP) && DP > 0) {
                 let Cpf;
                 if (F <= 1.0) {
-                    Cpf = F / (10 * DP) + 0.025;
+                    Cpf = Math.max(F / (10 * DP), 0.05) - 0.025;  // Mott: if F/DP < 0.5 use 0.5
                 } else if (F < 15) {
-                    Cpf = F / (10 * DP) + 0.0375 + 0.0125 * F;
+                    Cpf = Math.max(F / (10 * DP), 0.05) - 0.0375 + 0.0125 * F;
                 } else {
                     document.getElementById('cpf_output').value = 'Out of range (F ≥ 15)';
                     return;
