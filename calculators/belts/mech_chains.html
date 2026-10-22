@@ -636,6 +636,41 @@
                         <span class="hint" id="strand-status">Must be < 1</span>
                     </div>
                 </div>
+
+                <!-- Step 9: Safety Factor -->
+                <div class="section">
+                    <h2>Step 9: Safety Factor</h2>
+                    <div class="info-box">
+                        Exams ask for it: chain capacity ÷ design power (the inverse of the strand check ratio).
+                    </div>
+                    <div class="equation-block">
+                        <div class="equation-latex">$$n_{SF} = \frac{H_r \times \text{Strand Factor}}{H_d}$$</div>
+                        <div class="equation-inputs">
+                            <div class="var-input">
+                                <label>n<sub>SF</sub></label>
+                                <input type="number" id="n_SF" step="any" oninput="syncAllInstances('n_SF'); markAsUser('n_SF'); calculate()">
+                            </div>
+                            <span>=</span>
+                            <div class="var-input">
+                                <label>H<sub>r</sub> (hp)</label>
+                                <input type="number" id="Hr_eq1" step="any" oninput="syncAllInstances('Hr_eq1'); markAsUser('Hr_eq1'); calculate()">
+                            </div>
+                            <span>×</span>
+                            <div class="var-input">
+                                <label>Strand Factor</label>
+                                <input type="number" id="strand_factor_eq1" step="any" oninput="syncAllInstances('strand_factor_eq1'); markAsUser('strand_factor_eq1'); calculate()">
+                            </div>
+                            <span>÷</span>
+                            <div class="var-input">
+                                <label>H<sub>d</sub> (hp)</label>
+                                <input type="number" id="Hd_eq1" step="any" oninput="syncAllInstances('Hd_eq1'); markAsUser('Hd_eq1'); calculate()">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <span class="hint" id="sf-status">Must be &gt; 1</span>
+                    </div>
+                </div>
             </div>
             <!-- End Procedure Tab -->
 
@@ -939,6 +974,12 @@
                             <td><input type="number" id="var_phi_D" step="any" oninput="syncAllInstances('var_phi_D'); markAsUser('var_phi_D'); calculate()"></td>
                             <td>degrees</td>
                         </tr>
+                        <tr>
+                            <td>n<sub>SF</sub></td>
+                            <td>Safety Factor (H<sub>r</sub> × strand factor / H<sub>d</sub>)</td>
+                            <td><input type="number" id="var_n_SF" step="any" oninput="syncAllInstances('var_n_SF'); markAsUser('var_n_SF'); calculate()"></td>
+                            <td>-</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -958,11 +999,11 @@
             'n2': ['n2', 'var_n2'],
             'VR': ['VR', 'var_VR', 'VR_eq2', 'VR_geq2'],
             'SF': ['SF', 'var_SF', 'SF_eq1', 'SF_geq1'],
-            'Hd': ['Hd', 'var_Hd', 'Hd_geq1'],
+            'Hd': ['Hd', 'var_Hd', 'Hd_geq1', 'Hd_eq1'],
             'chain_type': ['chain_type'],
             'Nd': ['Nd', 'var_Nd', 'Nd_eq2', 'Nd_eq5', 'Nd_geq2', 'Nd_geq3', 'Nd_geq5'],
             'p': ['p', 'var_p', 'p_eq5', 'p_eq6', 'p_geq5', 'p_geq6'],
-            'Hr': ['Hr', 'var_Hr'],
+            'Hr': ['Hr', 'var_Hr', 'Hr_eq1'],
             'ND': ['ND', 'var_ND', 'ND_eq6', 'ND_geq2', 'ND_geq3', 'ND_geq6'],
             'VR_actual': ['VR_actual', 'var_VR_actual', 'VR_actual_geq3', 'VR_actual_geq4'],
             'n2_actual': ['n2_actual', 'var_n2_actual', 'n2_actual_geq4'],
@@ -976,8 +1017,9 @@
             'phi_d': ['phi_d', 'var_phi_d'],
             'phi_D': ['phi_D', 'var_phi_D'],
             'strand_selection': ['strand_selection'],
-            'strand_factor': ['strand_factor'],
-            'strand_check': ['strand_check']
+            'strand_factor': ['strand_factor', 'strand_factor_eq1'],
+            'strand_check': ['strand_check'],
+            'n_SF': ['n_SF', 'var_n_SF']
         };
 
         // Get base variable name from any instance ID
@@ -1173,6 +1215,30 @@
                             status.textContent = '✗ Unsafe (≥ 1) - More strands needed';
                             status.style.color = 'red';
                         }
+                    }
+                }
+            }
+
+            // Safety factor (exams ask for it)
+            {
+                const Hd_sf = getValue('Hd');
+                const Hr_sf = getValue('Hr');
+                const sf_factor = getValue('strand_factor');
+                if (Hd_sf && Hr_sf && sf_factor && !userValues.has('n_SF')) {
+                    setValue('n_SF', Hr_sf * sf_factor / Hd_sf);
+                }
+                const sfStatus = document.getElementById('sf-status');
+                if (sfStatus) {
+                    const sfNow = getValue('n_SF');
+                    if (sfNow === null) {
+                        sfStatus.textContent = 'Must be > 1';
+                        sfStatus.style.color = '';
+                    } else if (sfNow > 1) {
+                        sfStatus.textContent = '✓ Safe (> 1)';
+                        sfStatus.style.color = 'green';
+                    } else {
+                        sfStatus.textContent = '✗ Unsafe (≤ 1) - redesign';
+                        sfStatus.style.color = 'red';
                     }
                 }
             }

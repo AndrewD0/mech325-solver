@@ -598,6 +598,36 @@
                         ✓ Belt speed is within safe limits (< 6500 fpm)
                     </div>
                 </div>
+
+                <!-- Step 9: Safety Factor -->
+                <div class="section">
+                    <h2>Step 9: Safety Factor</h2>
+                    <div class="info-box">
+                        Not in the guide, but exams ask for it: adjusted rated power ÷ design power.
+                    </div>
+                    <div class="equation-block">
+                        <div class="equation-latex">$$n_{SF} = \frac{P_{adjusted}}{H_d}$$</div>
+                        <div class="equation-inputs">
+                            <div class="var-input">
+                                <label>n<sub>SF</sub></label>
+                                <input type="number" id="n_SF" step="any" oninput="syncAllInstances('n_SF'); markAsUser('n_SF'); calculate()">
+                            </div>
+                            <span>=</span>
+                            <div class="var-input">
+                                <label>P<sub>adjusted</sub> (hp)</label>
+                                <input type="number" id="Padjusted_eq1" step="any" oninput="syncAllInstances('Padjusted_eq1'); markAsUser('Padjusted_eq1'); calculate()">
+                            </div>
+                            <span>÷</span>
+                            <div class="var-input">
+                                <label>H<sub>d</sub> (hp)</label>
+                                <input type="number" id="Hd_eq1" step="any" oninput="syncAllInstances('Hd_eq1'); markAsUser('Hd_eq1'); calculate()">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <span class="hint" id="sf-status">Must be &gt; 1</span>
+                    </div>
+                </div>
             </div>
             <!-- End Procedure Tab -->
 
@@ -764,6 +794,12 @@
                             <td><input type="number" id="var_V" step="any" oninput="syncAllInstances('var_V'); markAsUser('var_V'); calculate()"></td>
                             <td>fpm</td>
                         </tr>
+                        <tr>
+                            <td>n<sub>SF</sub></td>
+                            <td>Safety Factor (P<sub>adjusted</sub> / H<sub>d</sub>)</td>
+                            <td><input type="number" id="var_n_SF" step="any" oninput="syncAllInstances('var_n_SF'); markAsUser('var_n_SF'); calculate()"></td>
+                            <td>-</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -783,7 +819,7 @@
             'VR': ['VR', 'var_VR'],
             'CD': ['CD', 'var_CD'],
             'SF': ['SF', 'var_SF', 'SF_eq1'],
-            'Hd': ['Hd', 'var_Hd'],
+            'Hd': ['Hd', 'var_Hd', 'Hd_eq1'],
             'pitch': ['pitch', 'var_pitch'],
             'Nd': ['Nd', 'var_Nd', 'Nd_eq1'],
             'ND': ['ND', 'var_ND', 'ND_eq1'],
@@ -795,8 +831,9 @@
             'belt_width': ['belt_width'],
             'CL': ['CL', 'var_CL', 'CL_eq1'],
             'Prated': ['Prated', 'var_Prated', 'Prated_eq1'],
-            'Padjusted': ['Padjusted', 'var_Padjusted'],
-            'V': ['V', 'var_V']
+            'Padjusted': ['Padjusted', 'var_Padjusted', 'Padjusted_eq1'],
+            'V': ['V', 'var_V'],
+            'n_SF': ['n_SF', 'var_n_SF']
         };
 
         function getBaseVarName(id) {
@@ -888,6 +925,27 @@
             const Hd = getValue('Hd');
             const Padjusted = getValue('Padjusted');
             const V = getValue('V');
+
+            // Safety factor (not in guide; exams ask for it)
+            {
+                if (Padjusted && Hd && !userValues.has('n_SF')) {
+                    setValue('n_SF', Padjusted / Hd);
+                }
+                const sfStatus = document.getElementById('sf-status');
+                if (sfStatus) {
+                    const sfNow = getValue('n_SF');
+                    if (sfNow === null) {
+                        sfStatus.textContent = 'Must be > 1';
+                        sfStatus.style.color = '';
+                    } else if (sfNow > 1) {
+                        sfStatus.textContent = '✓ Safe (> 1)';
+                        sfStatus.style.color = 'green';
+                    } else {
+                        sfStatus.textContent = '✗ Unsafe (≤ 1) - redesign';
+                        sfStatus.style.color = 'red';
+                    }
+                }
+            }
 
             // Power adequacy check
             const powerWarning = document.getElementById('power-warning');

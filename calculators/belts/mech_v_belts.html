@@ -830,6 +830,41 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Step 8: Safety Factor -->
+                <div class="section">
+                    <h2>Step 8: Safety Factor</h2>
+                    <div class="info-box">
+                        Not in the guide, but exams ask for it: total belt capacity ÷ design power.
+                    </div>
+                    <div class="equation-block">
+                        <div class="equation-latex">$$n_{SF} = \frac{N_{belts} \times H_c}{H_d}$$</div>
+                        <div class="equation-inputs">
+                            <div class="var-input">
+                                <label>n<sub>SF</sub></label>
+                                <input type="number" id="n_SF" step="any" oninput="syncAllInstances('n_SF'); markAsUser('n_SF'); calculate()">
+                            </div>
+                            <span>=</span>
+                            <div class="var-input">
+                                <label>N<sub>belts</sub></label>
+                                <input type="number" id="N_belts_eq1" step="any" oninput="syncAllInstances('N_belts_eq1'); markAsUser('N_belts_eq1'); calculate()">
+                            </div>
+                            <span>×</span>
+                            <div class="var-input">
+                                <label>H<sub>c</sub> (hp)</label>
+                                <input type="number" id="Hc_eq2" step="any" oninput="syncAllInstances('Hc_eq2'); markAsUser('Hc_eq2'); calculate()">
+                            </div>
+                            <span>÷</span>
+                            <div class="var-input">
+                                <label>H<sub>d</sub> (hp)</label>
+                                <input type="number" id="Hd_eq2" step="any" oninput="syncAllInstances('Hd_eq2'); markAsUser('Hd_eq2'); calculate()">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <span class="hint" id="sf-status">Must be &gt; 1</span>
+                    </div>
+                </div>
             </div>
             <!-- End Procedure Tab -->
 
@@ -1022,6 +1057,12 @@
                             <td><input type="number" id="var_N_belts" step="1" oninput="syncAllInstances('var_N_belts'); markAsUser('var_N_belts'); calculate()"></td>
                             <td>-</td>
                         </tr>
+                        <tr>
+                            <td>n<sub>SF</sub></td>
+                            <td>Safety Factor (N × H<sub>c</sub> / H<sub>d</sub>)</td>
+                            <td><input type="number" id="var_n_SF" step="any" oninput="syncAllInstances('var_n_SF'); markAsUser('var_n_SF'); calculate()"></td>
+                            <td>-</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -1040,7 +1081,7 @@
             'n': ['n', 'var_n', 'n_eq1', 'n_eq2', 'n_eq3'],
             'VR': ['VR', 'var_VR', 'VR_eq1'],
             'Ks': ['Ks', 'var_Ks', 'Ks_eq1'],
-            'Hd': ['Hd', 'var_Hd', 'Hd_eq1'],
+            'Hd': ['Hd', 'var_Hd', 'Hd_eq1', 'Hd_eq2'],
             'belt_type': ['belt_type'],
             'V_eq1': ['V_eq1'],
             'd_calc': ['d_calc'],
@@ -1064,9 +1105,10 @@
             'theta_d_deg': ['theta_d_deg', 'var_theta_d_deg'],
             'C_theta': ['C_theta', 'C_theta_eq1'],
             'C_L': ['C_L', 'C_L_eq1'],
-            'Hc': ['Hc', 'var_Hc', 'Hc_eq1'],
+            'Hc': ['Hc', 'var_Hc', 'Hc_eq1', 'Hc_eq2'],
             'N_belts_calc': ['N_belts_calc'],
-            'N_belts': ['N_belts', 'var_N_belts']
+            'N_belts': ['N_belts', 'var_N_belts', 'N_belts_eq1'],
+            'n_SF': ['n_SF', 'var_n_SF']
         };
 
         function getBaseVarName(id) {
@@ -1249,6 +1291,30 @@
                 const N_belts_calc = Hd / Hc;
                 setValue('N_belts_calc', N_belts_calc);
                 setValue('N_belts', Math.ceil(N_belts_calc));
+            }
+
+            // Safety factor (not in guide; exams ask for it)
+            {
+                const N_belts = getValue('N_belts');
+                const Hd_sf = getValue('Hd');
+                const Hc_sf = getValue('Hc');
+                if (N_belts && Hc_sf && Hd_sf && !userValues.has('n_SF')) {
+                    setValue('n_SF', N_belts * Hc_sf / Hd_sf);
+                }
+                const sfStatus = document.getElementById('sf-status');
+                if (sfStatus) {
+                    const sfNow = getValue('n_SF');
+                    if (sfNow === null) {
+                        sfStatus.textContent = 'Must be > 1';
+                        sfStatus.style.color = '';
+                    } else if (sfNow > 1) {
+                        sfStatus.textContent = '✓ Safe (> 1)';
+                        sfStatus.style.color = 'green';
+                    } else {
+                        sfStatus.textContent = '✗ Unsafe (≤ 1) - redesign';
+                        sfStatus.style.color = 'red';
+                    }
+                }
             }
 
             saveSession();
