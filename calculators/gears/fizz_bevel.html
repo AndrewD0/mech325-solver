@@ -620,7 +620,7 @@
                 </div>
                 <div class="note">📊 Look up from <a href="#" onclick="goToPage(16); return false;">Figure 8-16</a> based on F</div>
                 <div class="input-row">
-                    <label>C<sub>s</sub> - Mounting Factor:</label>
+                    <label>C<sub>s</sub> - Size Factor for Pitting (auto: 0.125F + 0.4375):</label>
                     <input type="number" id="Cs" step="any" value="1.0" oninput="syncAllInstances('Cs'); markAsUser('Cs'); calculate()">
                 </div>
                 <div class="input-row">
@@ -629,7 +629,7 @@
                 </div>
 
                 <div class="equation-block">
-                    <div class="equation-latex">$$K_m = K_{mb} + C_s(K_{mb} - 1)C_{xc}$$</div>
+                    <div class="equation-latex">$$K_m = K_{mb} + 0.0036F^2$$</div>
                     <div class="equation-inputs">
                         <div class="var-input">
                             <label>K<sub>m</sub> =</label>
@@ -667,7 +667,7 @@
             <div class="section">
                 <h2>Step 21: Transmitted Load</h2>
                 <div class="equation-block">
-                    <div class="equation-latex">$$W_t = \frac{33000 \times P \times K_O}{V_t}$$</div>
+                    <div class="equation-latex">$$W_t = \frac{33000 \times P}{V_t}$$</div>
                     <div class="equation-inputs">
                         <div class="var-input">
                             <label>W<sub>t</sub> (lb) =</label>
@@ -709,7 +709,7 @@
                 <div class="note">📊 Typically 2300 for steel (<a href="#" onclick="goToPage(8); return false;">Table 8-8</a>)</div>
 
                 <div class="equation-block">
-                    <div class="equation-latex">$$s_c = C_p \sqrt{\frac{W_t K_O K_s K_v C_s C_{xc}}{F D_P I}}$$</div>
+                    <div class="equation-latex">$$s_c = C_p \sqrt{\frac{W_t K_O K_m K_v C_s C_{xc}}{F D_P I}}$$</div>
                     <div class="equation-inputs">
                         <div class="var-input">
                             <label>s<sub>c</sub> (psi) =</label>
@@ -794,6 +794,14 @@
                     <input type="number" id="KR" step="any" value="1.0" oninput="syncAllInstances('KR'); markAsUser('KR'); calculate()">
                 </div>
                 <div class="note">Typically 1.0 for 99% reliability</div>
+                <div class="input-row">
+                    <label>C<sub>R</sub> - Contact Reliability Factor (blank = &radic;K<sub>R</sub>):</label>
+                    <input type="number" id="CR_bev" step="any" oninput="calculate()">
+                </div>
+                <div class="input-row">
+                    <label>SF - Safety Factor (guide steps 11/17):</label>
+                    <input type="number" id="SF_bev" step="any" value="1.0" oninput="calculate()">
+                </div>
             </div>
 
             <div class="section">
@@ -862,7 +870,7 @@
             <div class="section">
                 <h2>Spur Step 39-40: Required Hardness</h2>
                 <div class="equation-block">
-                    <div class="equation-latex">$$HB_{P,bending} = \frac{S_{acP}/1000 - 12.8}{0.0773}$$</div>
+                    <div class="equation-latex">$$HB_{P,bending} = \frac{s_{at,P} - 2100}{44}\ \text{(Shigley 15-23, grade 1 bevel)}$$</div>
                     <div class="equation-inputs">
                         <div class="var-input">
                             <label>HB<sub>P,b</sub> =</label>
@@ -872,7 +880,7 @@
                 </div>
 
                 <div class="equation-block">
-                    <div class="equation-latex">$$HB_{G,bending} = \frac{S_{acG}/1000 - 12.8}{0.0773}$$</div>
+                    <div class="equation-latex">$$HB_{G,bending} = \frac{s_{at,G} - 2100}{44}$$</div>
                     <div class="equation-inputs">
                         <div class="var-input">
                             <label>HB<sub>G,b</sub> =</label>
@@ -882,7 +890,7 @@
                 </div>
 
                 <div class="equation-block">
-                    <div class="equation-latex">$$HB_{contact} = \frac{S_{ac}/1000 - 29.10}{0.322}$$</div>
+                    <div class="equation-latex">$$HB_{contact} = \frac{s_{ac} - 23620}{341}\ \text{(Shigley 15-22, grade 1 bevel)}$$</div>
                     <div class="equation-inputs">
                         <div class="var-input">
                             <label>HB<sub>c</sub> =</label>
@@ -1520,7 +1528,7 @@
                     </div>
 
                     <div class="equation-block">
-                        <div class="equation-latex">$$W_r = W_t \tan \phi \cos \gamma = W_t \tan \phi \cos \Gamma$$</div>
+                        <div class="equation-latex">$$W_{r,pinion} = W_t \tan \phi \cos \gamma \;(= W_{x,gear})$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
                                 <label>W<sub>r</sub> (lbf)</label>
@@ -1547,7 +1555,7 @@
                     </div>
 
                     <div class="equation-block">
-                        <div class="equation-latex">$$W_x = W_t \tan \phi \sin \gamma = W_t \tan \phi \sin \Gamma$$</div>
+                        <div class="equation-latex">$$W_{x,pinion} = W_t \tan \phi \sin \gamma \;(= W_{r,gear})$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
                                 <label>W<sub>x</sub> (lbf)</label>
@@ -1821,6 +1829,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         const userValues = new Set();
 
         function showTab(tabName) {
@@ -1839,7 +1850,7 @@
 
             // Re-render MathJax for the new tab
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                safeTypeset([activeTab]).catch((err) => console.log(err));
             }
         }
 
@@ -2064,12 +2075,12 @@
             if (Pd && !userValues.has('Ks')) {
                 let Ks;
                 let Ks_formula;
-                if (Pd >= 5) {
-                    Ks = 0.4867 + 0.2132 / Pd;
-                    Ks_formula = `K_s = 0.4867 + 0.2132/P_d (P_d = ${Pd.toFixed(2)} ≥ 5)`;
+                if (Pd < 16) {
+                    Ks = 0.4867 + 0.2133 / Pd;
+                    Ks_formula = `K_s = 0.4867 + 0.2133/P_d (P_d = ${Pd.toFixed(2)} < 16)`;
                 } else {
-                    Ks = 0.5 - 0.007 * Pd;
-                    Ks_formula = `K_s = 0.5 - 0.007·P_d (P_d = ${Pd.toFixed(2)} < 5)`;
+                    Ks = 0.5;
+                    Ks_formula = `K_s = 0.5 (P_d = ${Pd.toFixed(2)} ≥ 16)`;
                 }
                 setValue('Ks', Ks);
                 document.getElementById('Ks-indicator').textContent = Ks_formula;
@@ -2078,16 +2089,19 @@
             const Ks = getValue('Ks');
 
             // Step 15-17: Load distribution
-            if (Kmb && Cs && Cxc && !userValues.has('Km')) {
-                const Km = Kmb + Cs * (Kmb - 1) * Cxc;
-                setValue('Km', Km);
+            // Guide step 6: Km = Kmb + 0.0036 F^2; step 20: Cs = 0.125F + 0.4375
+            if (Kmb && F && !userValues.has('Km')) {
+                setValue('Km', Kmb + 0.0036 * F * F);
+            }
+            if (F && !userValues.has('Cs')) {
+                setValue('Cs', 0.125 * F + 0.4375);
             }
 
             const Km = getValue('Km');
 
             // Step 21: Transmitted load
-            if (P && KO && Vt && !userValues.has('Wt')) {
-                setValue('Wt', 33000 * P * KO / Vt);
+            if (P && Vt && !userValues.has('Wt')) {
+                setValue('Wt', 33000 * P / Vt); // K_O is applied in the stress equations, not here
             }
 
             const Wt = getValue('Wt');
@@ -2105,21 +2119,23 @@
             const stG = getValue('stG');
 
             // Step 24-25: Contact stress
-            if (Wt && KO && Ks && Kv && F && DP && I && Cp && Cs && Cxc && !userValues.has('sc')) {
-                setValue('sc', Cp * Math.sqrt((Wt * KO * Ks * Kv * Cs * Cxc) / (F * DP * I)));
+            const CsNow = getValue('Cs');
+            if (Wt && KO && Km && Kv && F && DP && I && Cp && CsNow && Cxc && !userValues.has('sc')) {
+                setValue('sc', Cp * Math.sqrt((Wt * KO * Km * Kv * CsNow * Cxc) / (F * DP * I))); // Shigley 15-1: Km, not Ks
             }
 
             const sc = getValue('sc');
 
             // Step 26: Allowable stresses
+            const SFb = parseFloat(document.getElementById('SF_bev').value) || 1;
             if (stP && KL && !userValues.has('sacP')) {
-                setValue('sacP', stP / KL);
+                setValue('sacP', stP * SFb / KL);
             }
             if (stG && KL && !userValues.has('sacG')) {
-                setValue('sacG', stG / KL);
+                setValue('sacG', stG * SFb / KL);
             }
             if (sc && CL && !userValues.has('sac')) {
-                setValue('sac', sc / CL);
+                setValue('sac', sc * SFb / CL);
             }
 
             const sacP = getValue('sacP');
@@ -2133,8 +2149,12 @@
             if (sacG && KR && !userValues.has('SacG')) {
                 setValue('SacG', sacG * KR);
             }
-            if (sac && KR && !userValues.has('Sac')) {
-                setValue('Sac', sac * KR);
+            {
+                const CRin = parseFloat(document.getElementById('CR_bev').value);
+                const CR = !isNaN(CRin) ? CRin : (KR ? Math.sqrt(KR) : null);
+                if (sac && CR && !userValues.has('Sac')) {
+                    setValue('Sac', sac * CR); // guide step 25: sac = sc SF CR / CL
+                }
             }
 
             const SacP = getValue('SacP');
@@ -2143,13 +2163,13 @@
 
             // Required hardness
             if (SacP && !userValues.has('HB_b_P')) {
-                setValue('HB_b_P', (SacP / 1000 - 12.8) / 0.0773);
+                setValue('HB_b_P', (SacP - 2100) / 44);
             }
             if (SacG && !userValues.has('HB_b_G')) {
-                setValue('HB_b_G', (SacG / 1000 - 12.8) / 0.0773);
+                setValue('HB_b_G', (SacG - 2100) / 44);
             }
             if (Sac && !userValues.has('HB_c')) {
-                setValue('HB_c', (Sac / 1000 - 29.10) / 0.322);
+                setValue('HB_c', (Sac - 23620) / 341);
             }
 
             saveSession();
@@ -2289,7 +2309,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             initCrosshairs();
             loadSession();
-            MathJax.typesetPromise();
+            safeTypeset();
         });
     </script>
 </body>

@@ -883,7 +883,19 @@
                     </div>
                     
                     <div class="note">
-                        Note: total k<sub>t</sub> is not calculated automatically, you must calculate k for each part and then add them up (1/k<sub>m</sub>, like parallel resistors)
+                        <strong>Series combination helper:</strong> compute k for each frustum above (change D, t<sub>f</sub>, E<sub>m</sub> each time) and type them here. Blank boxes are ignored.
+                    </div>
+                    <div class="input-row">
+                        <label>k<sub>1</sub>, k<sub>2</sub>, k<sub>3</sub>, k<sub>4</sub>:</label>
+                        <input type="number" id="ks1" step="any" oninput="calculate()" style="width:110px">
+                        <input type="number" id="ks2" step="any" oninput="calculate()" style="width:110px">
+                        <input type="number" id="ks3" step="any" oninput="calculate()" style="width:110px">
+                        <input type="number" id="ks4" step="any" oninput="calculate()" style="width:110px">
+                    </div>
+                    <div class="input-row">
+                        <label>1/k<sub>m</sub> = &Sigma; 1/k<sub>i</sub> &rarr; k<sub>m,series</sub>:</label>
+                        <input type="number" id="km_series" class="computed" readonly step="any">
+                        <span class="unit">same units as k</span>
                     </div>
                     <div class="input-row">
                         <label><strong>Member Stiffness (k<sub>m</sub>):</strong></label>
@@ -891,7 +903,7 @@
                         <span class="unit" id="unit_km">lbf/in</span>
                     </div>
                     <div class="note">
-                        💡 For symmetric joints: k<sub>m</sub> = 2 × k (two frustums in series, each with t = l/2). Copy the computed k<sub>m</sub> value above if needed.
+                        💡 Symmetric joint, same material: two identical frustums in series, each t = l/2, so k<sub>m</sub> = k/2 (not 2k). If k<sub>m</sub> is left blank, the series result is used, otherwise the single-cone k.
                     </div>
                 </div>
 
@@ -1473,6 +1485,18 @@
                             </div>
                         </div>
 
+                        <div class="input-row">
+                            <label>Gerber n<sub>f</sub> (constant P, Shigley 8-46):</label>
+                            <input type="number" id="nf_gerber" class="computed" readonly step="any"><span class="unit">-</span>
+                        </div>
+                        <div class="input-row">
+                            <label>ASME-elliptic n<sub>f</sub> (constant P, Shigley 8-47):</label>
+                            <input type="number" id="nf_asme" class="computed" readonly step="any"><span class="unit">-</span>
+                        </div>
+                        <div class="input-row">
+                            <label>Overproof load factor n = (S<sub>p</sub> &minus; &sigma;<sub>i</sub>)/(2&sigma;<sub>a</sub>):</label>
+                            <input type="number" id="n_proof" class="computed" readonly step="any"><span class="unit">-</span>
+                        </div>
                         <div id="nf_check" class="hidden"></div>
                     </div>
                 </div>
@@ -1625,6 +1649,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         const userValues = new Set();
 
         function markAsUser(id) {
@@ -1988,7 +2015,12 @@
             setValue('km_eq', km_calc, 2);
 
             // Use manual input km if user provided, otherwise use calculated
-            const km = parseFloat(document.getElementById('km').value) || km_calc;
+            // Series combination helper
+            let invSum = 0, nks = 0;
+            ['ks1','ks2','ks3','ks4'].forEach(id => { const v = parseFloat(document.getElementById(id).value); if (v > 0) { invSum += 1 / v; nks++; } });
+            const km_series = nks ? 1 / invSum : 0;
+            document.getElementById('km_series').value = km_series ? km_series.toFixed(2) : '';
+            const km = parseFloat(document.getElementById('km').value) || km_series || km_calc;
 
             // Safety Factors
             // P = Ptot / N - Bi-directional solving
@@ -2272,6 +2304,16 @@
             setValue('sigma_a_eq', sigma_a);
             setValue('sigma_m_eq', sigma_m);
             setValue('nf_eq', nf);
+            // Gerber, ASME-elliptic (constant-amplitude form), proof-line factor
+            {
+                const si = sigma_i, sa = sigma_a;
+                const g = (sa > 0 && Se > 0) ? (Sut * Math.sqrt(Sut*Sut + 4*Se*(Se + si)) - Sut*Sut - 2*si*Se) / (2*sa*Se) : 0;
+                const e = (sa > 0 && Se > 0 && Sp > 0) ? Se / (sa * (Sp*Sp + Se*Se)) * (Sp * Math.sqrt(Sp*Sp + Se*Se - si*si) - si*Se) : 0;
+                const np = sa > 0 ? (Sp - si) / (2 * sa) : 0;
+                document.getElementById('nf_gerber').value = g ? g.toFixed(3) : '';
+                document.getElementById('nf_asme').value = e ? e.toFixed(3) : '';
+                document.getElementById('n_proof').value = np ? np.toFixed(3) : '';
+            }
 
             const nf_check = document.getElementById('nf_check');
             nf_check.classList.remove('hidden');
@@ -2285,7 +2327,7 @@
 
             // Re-render MathJax
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+                safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
 
             // Auto-save
@@ -2358,7 +2400,7 @@
             updateLoadTypeInputs();
             // Trigger MathJax rendering
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+                safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
     </script>

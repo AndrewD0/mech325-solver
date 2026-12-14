@@ -1383,6 +1383,14 @@
                 setValue('T', (63025 * getValue('Hd')) / getValue('n1'));
             }
 
+            // F1 = F1a (design limit) unless typed; F2 = F1 - 2T/d1 (Shigley step 6)
+            if (!userModified.has('F1') && getValue('F1a')) {
+                setValue('F1', getValue('F1a'));
+            }
+            if (!userModified.has('F2') && getValue('F1') && getValue('T') && getValue('d1')) {
+                setValue('F2', getValue('F1') - 2 * getValue('T') / getValue('d1'));
+            }
+
             // Fi = (F1 + F2)/2 - Fc
             if (!userModified.has('Fi') && getValue('F1') && getValue('F2') && getValue('Fc')) {
                 setValue('Fi', ((getValue('F1') + getValue('F2')) / 2) - getValue('Fc'));

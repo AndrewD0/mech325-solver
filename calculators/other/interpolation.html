@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interpolation (table lookups)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #2c3e50; }
+  .wrap { max-width: 900px; margin: 0 auto; background: white; padding: 24px 28px 60px; min-height: 100vh; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #666; font-size: 13px; margin-bottom: 18px; }
+  .section { border: 1px solid #dfe6ee; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin-bottom: 10px; color: #34495e; }
+  .row { display: flex; align-items: center; gap: 10px; margin: 6px 0; flex-wrap: wrap; }
+  .row label { min-width: 230px; font-size: 14px; }
+  input[type=number] { width: 120px; padding: 5px 7px; border: 1px solid #ccd; border-radius: 4px; font-size: 14px; }
+  input.computed { background: #e6f7e9; border-color: #a7d7b0; font-weight: 600; }
+  table { border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #dfe6ee; padding: 4px 6px; text-align: center; }
+  th { background: #eef3f7; }
+  td input { width: 110px; }
+  tr.used td { background: #fff9db; }
+  .note { font-size: 12.5px; color: #555; background: #f4f7fa; border-left: 3px solid #90a4ae; padding: 6px 10px; margin: 8px 0; }
+  .eq { font-family: Georgia, serif; font-size: 14px; margin: 6px 0; color: #1f3a5a; word-break: break-word; }
+  .warn { color: #b26a00; font-size: 13px; }
+  button { padding: 6px 12px; border: 1px solid #b0bec5; border-radius: 4px; background: #eceff1; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Interpolation for Table Lookups</h1>
+  <div class="sub">For values between table rows (e.g. bearing e, X, Y vs F<sub>a</sub>/C<sub>0</sub>; J factors; K<sub>v</sub>; chain ratings). Linear uses the two bracketing rows. Polynomial passes through every row you enter (Lagrange / Newton).</div>
+
+  <div class="section">
+    <h2>1. Table points</h2>
+    <div class="note">Type the x and y columns from the table. Leave unused rows blank. Rows can be in any order.</div>
+    <table>
+      <thead><tr><th>#</th><th>x</th><th>y</th></tr></thead>
+      <tbody id="pts"></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>2. Find y at a given x</h2>
+    <div class="row"><label>Target x:</label><input type="number" id="xq" step="any"></div>
+    <div class="row"><label>Linear (two bracketing points):</label><input type="number" id="y_lin" class="computed" readonly></div>
+    <div class="eq" id="lin_eq"></div>
+    <div class="row"><label>Polynomial through all points:</label><input type="number" id="y_poly" class="computed" readonly><span id="deg" class="warn"></span></div>
+    <div class="row"><label>Quadratic (3 nearest points):</label><input type="number" id="y_quad" class="computed" readonly></div>
+    <div class="note">Use linear unless told otherwise (it's what the textbook examples do). If the polynomial answer swings far from the linear one, trust linear: high-degree fits wiggle between points.</div>
+  </div>
+
+  <div class="section">
+    <h2>3. Find x at a given y (reverse, linear)</h2>
+    <div class="row"><label>Target y:</label><input type="number" id="yq" step="any"></div>
+    <div class="row"><label>x (linear, first bracketing pair):</label><input type="number" id="x_lin" class="computed" readonly></div>
+  </div>
+
+  <div class="section">
+    <h2>4. Polynomial through all points</h2>
+    <div class="eq" id="poly"></div>
+  </div>
+  <button onclick="resetAll()">Reset</button>
+</div>
+<script>
+const N = 8;
+const tb = document.getElementById('pts');
+for (let i = 0; i < N; i++) tb.insertAdjacentHTML('beforeend', `<tr id="row${i}"><td>${i+1}</td><td><input type="number" id="x${i}" step="any"></td><td><input type="number" id="y${i}" step="any"></td></tr>`);
+const num = id => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; };
+const fmt = v => (v === null || !isFinite(v)) ? '' : +v.toPrecision(8);
+const show = (id, v) => document.getElementById(id).value = fmt(v);
+
+function points() {
+  const p = [];
+  for (let i = 0; i < N; i++) { const x = num('x'+i), y = num('y'+i); if (x !== null && y !== null) p.push({x, y, i}); }
+  return p.sort((a, b) => a.x - b.x);
+}
+function lagrange(p, x) {
+  let s = 0;
+  for (let j = 0; j < p.length; j++) {
+    let L = 1;
+    for (let k = 0; k < p.length; k++) if (k !== j) L *= (x - p[k].x) / (p[j].x - p[k].x);
+    s += p[j].y * L;
+  }
+  return s;
+}
+// power-basis coefficients via Newton divided differences
+function coeffs(p) {
+  const n = p.length, dd = p.map(q => q.y);
+  for (let j = 1; j < n; j++) for (let i = n - 1; i >= j; i--) dd[i] = (dd[i] - dd[i-1]) / (p[i].x - p[i-j].x);
+  let c = [dd[n-1]];
+  for (let i = n - 2; i >= 0; i--) {
+    // c = c*(x - x_i) + dd[i]
+    const nc = new Array(c.length + 1).fill(0);
+    for (let k = 0; k < c.length; k++) { nc[k+1] += c[k]; nc[k] -= c[k] * p[i].x; }
+    nc[0] += dd[i]; c = nc;
+  }
+  return c; // c[k] * x^k
+}
+function calc() {
+  const p = points();
+  for (let i = 0; i < N; i++) document.getElementById('row'+i).classList.remove('used');
+  const xq = num('xq'), yq = num('yq');
+  ['y_lin','y_poly','y_quad','x_lin'].forEach(id => show(id, null));
+  document.getElementById('lin_eq').textContent = ''; document.getElementById('deg').textContent = ''; document.getElementById('poly').textContent = '';
+  if (p.length < 2) return;
+  const dup = p.some((q, k) => k > 0 && q.x === p[k-1].x);
+  if (dup) { document.getElementById('poly').textContent = 'Two rows have the same x; remove one.'; return; }
+  if (xq !== null) {
+    let a = 0;
+    while (a < p.length - 2 && xq > p[a+1].x) a++;
+    const A = p[a], B = p[a+1];
+    const y = A.y + (xq - A.x) * (B.y - A.y) / (B.x - A.x);
+    show('y_lin', y);
+    document.getElementById('row'+A.i).classList.add('used'); document.getElementById('row'+B.i).classList.add('used');
+    document.getElementById('lin_eq').textContent = `y = ${fmt(A.y)} + (${fmt(xq)} − ${fmt(A.x)})·(${fmt(B.y)} − ${fmt(A.y)})/(${fmt(B.x)} − ${fmt(A.x)})` + ((xq < p[0].x || xq > p[p.length-1].x) ? '   ⚠ extrapolating outside the table' : '');
+    show('y_poly', lagrange(p, xq));
+    document.getElementById('deg').textContent = `degree ${p.length - 1}`;
+    if (p.length >= 3) {
+      const near = [...p].sort((u, v) => Math.abs(u.x - xq) - Math.abs(v.x - xq)).slice(0, 3);
+      show('y_quad', lagrange(near, xq));
+    }
+  }
+  if (yq !== null) {
+    for (let k = 0; k < p.length - 1; k++) {
+      const A = p[k], B = p[k+1];
+      if ((yq - A.y) * (yq - B.y) <= 0 && A.y !== B.y) { show('x_lin', A.x + (yq - A.y) * (B.x - A.x) / (B.y - A.y)); break; }
+    }
+  }
+  const c = coeffs(p);
+  const terms = [];
+  for (let k = c.length - 1; k >= 0; k--) {
+    if (Math.abs(c[k]) < 1e-14) continue;
+    const v = fmt(c[k]);
+    terms.push(k === 0 ? `${v}` : k === 1 ? `${v}·x` : `${v}·x^${k}`);
+  }
+  document.getElementById('poly').textContent = 'y = ' + (terms.join(' + ').replace(/\+ -/g, '− ') || '0');
+  try { const st = {}; document.querySelectorAll('input[type=number]:not([readonly])').forEach(e => st[e.id] = e.value); localStorage.setItem('interpSession', JSON.stringify(st)); } catch (e) {}
+}
+function resetAll() { document.querySelectorAll('input[type=number]:not([readonly])').forEach(e => e.value = ''); try { localStorage.removeItem('interpSession'); } catch (e) {} calc(); }
+document.addEventListener('input', calc);
+try { const st = JSON.parse(localStorage.getItem('interpSession') || '{}'); Object.entries(st).forEach(([k, v]) => { const e = document.getElementById(k); if (e) e.value = v; }); } catch (e) {}
+calc();
+</script>
+</body>
+</html>

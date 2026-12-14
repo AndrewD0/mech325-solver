@@ -458,9 +458,14 @@
                         <span class="hint">From <a href="#" onclick="goToPage(3)">Table 17-27</a> (typically 12-13 × 10⁶ psi)</span>
                     </div>
                     <div class="input-row">
-                        <label>Ultimate tensile strength (S<sub>u</sub>) [kpsi]:</label>
+                        <label>Wire ultimate strength (S<sub>u</sub>, of the wires) [kpsi]:</label>
                         <input type="number" id="Su" step="any" oninput="syncAllInstances('Su'); markAsUser('Su'); calculate()">
-                        <span class="hint">From <a href="#" onclick="goToPage(3)">Table 17-24</a></span>
+                        <span class="hint">Wire, not rope: plow 210–240, monitor (improved plow) 240–280, mild plow 180–210 kpsi</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Rope strength (S<sub>rope</sub>) [kpsi]:</label>
+                        <input type="number" id="S_rope" step="any" oninput="calculate()">
+                        <span class="hint">From <a href="#" onclick="goToPage(3)">Table 17-24</a> "Strength" column (on nominal area), e.g. 6×19 monitor 106, plow 93</span>
                     </div>
                     <div class="input-row">
                         <label>Minimum sheave diameter (D<sub>min</sub>) [in]:</label>
@@ -537,29 +542,20 @@
                     <h2>Step 5: Ultimate Strength Verification</h2>
                     <h3>Ultimate Strength Capacity</h3>
                     <div class="equation-block">
-                        <div class="equation-latex">$$F_u = \frac{S_u \cdot d \cdot D}{2000}$$</div>
+                        <div class="equation-latex">$$F_u = S_{rope}\cdot\frac{\pi d^2}{4}$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
                                 <label>F<sub>u</sub> (lbf)</label>
                                 <input type="number" id="Fu" step="any" oninput="syncAllInstances('Fu'); markAsUser('Fu'); calculate()">
                             </div>
-                            <span>=</span>
-                            <div class="var-input">
-                                <label>S<sub>u</sub> (kpsi)</label>
-                                <input type="number" id="Su_eq5" step="any" oninput="syncAllInstances('Su_eq5'); markAsUser('Su_eq5'); calculate()">
-                            </div>
-                            <span>×</span>
+                            <span>= S<sub>rope</sub>(×1000) × π/4 ×</span>
                             <div class="var-input">
                                 <label>d (in)</label>
                                 <input type="number" id="d_eq5" step="any" oninput="syncAllInstances('d_eq5'); markAsUser('d_eq5'); calculate()">
                             </div>
-                            <span>×</span>
-                            <div class="var-input">
-                                <label>D (in)</label>
-                                <input type="number" id="D_eq5" step="any" oninput="syncAllInstances('D_eq5'); markAsUser('D_eq5'); calculate()">
-                            </div>
-                            <span>/ 2000</span>
+                            <span>²</span>
                         </div>
+                        <div class="info-box">F<sub>u</sub> is the rope's breaking load. If the question or a catalog gives the breaking strength directly, type it into F<sub>u</sub>.</div>
                     </div>
                     <h3>Static Force (for reference)</h3>
                     <div class="equation-block">
@@ -1113,6 +1109,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         let crosshairsActive = false;
         let crosshairsFeatureEnabled = false;
 
@@ -1128,10 +1127,10 @@
             dw: ['dw', 'dw_eq6', 'var_dw'],
             Am: ['Am', 'Am_eq6', 'var_Am'],
             Er: ['Er', 'Er_eq6', 'var_Er'],
-            Su: ['Su', 'Su_eq5', 'Su_eq6', 'var_Su'],
+            Su: ['Su', 'Su_eq6', 'var_Su'],
             D_min: ['D_min', 'var_D_min'],
             D_better: ['D_better', 'var_D_better'],
-            D: ['D', 'D_eq5', 'D_eq6', 'D_eq6b', 'D_eq8', 'var_D'],
+            D: ['D', 'D_eq6', 'D_eq6b', 'D_eq8', 'var_D'],
             Ft: ['Ft', 'Ft_eq7', 'Ft_eq7b', 'Ft_eq8', 'Ft_genEq1', 'var_Ft'],
             dynamic_factor: ['dynamic_factor'],
             F_static: ['F_static', 'F_static_genEq2', 'var_F_static'],
@@ -1245,15 +1244,16 @@
                 setValue('F_static', F_static);
             }
 
-            // EQ3: Fu = Su * d * D / 2000
-            if (Su !== null && d !== null && D !== null) {
-                const Fu = Su * d * D / 2000;
+            // EQ3: Fu = S_rope * pi d^2 / 4 (Table 17-24 strength is on nominal area)
+            const S_rope = getValue('S_rope');
+            if (S_rope !== null && d !== null) {
+                const Fu = S_rope * 1000 * Math.PI * d * d / 4;
                 setValue('Fu', Fu);
             }
 
             // EQ4: Ff = (p/Su) * Su * D * d / 2
             if (p_over_Su !== null && Su !== null && D !== null && d !== null) {
-                const Ff = p_over_Su * Su * D * d / 2;
+                const Ff = p_over_Su * Su * 1000 * D * d / 2; // Su in kpsi -> psi
                 setValue('Ff', Ff);
             }
 
@@ -1363,7 +1363,7 @@
 
             // Re-render MathJax
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise().catch((err) => console.log(err));
+                safeTypeset().catch((err) => console.log(err));
             }
         }
 

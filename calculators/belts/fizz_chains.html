@@ -768,6 +768,32 @@
                         ✅ <strong>Final Result:</strong> FS should be > 1.0 for adequate design
                     </div>
                 </div>
+
+                <div class="section">
+                    <h2>Shigley Method (17-5): K<sub>1</sub>, K<sub>2</sub>, H<sub>1</sub>, H<sub>2</sub>, chain length, tension</h2>
+                    <div class="info-box">Use this for Shigley-style questions (Tables 17-20 to 17-23). Blank boxes take N<sub>1</sub>, N<sub>2</sub>, n<sub>1</sub>, p and strands from the steps above.</div>
+                    <div class="input-row"><label>Chain number (pitch p = number/80 in):</label><input type="number" id="sh_no" step="1" oninput="calculate()"><span class="unit">e.g. 40 → p = 0.5 in</span></div>
+                    <div class="input-row"><label>N<sub>1</sub>, N<sub>2</sub>, n<sub>1</sub> (rpm):</label><input type="number" id="sh_N1" step="any" oninput="calculate()"><input type="number" id="sh_N2" step="any" oninput="calculate()"><input type="number" id="sh_n1" step="any" oninput="calculate()"></div>
+                    <div class="input-row"><label>Strands:</label><input type="number" id="sh_strands" step="1" oninput="calculate()"><span class="unit">K<sub>2</sub>: 1→1.0, 2→1.7, 3→2.5, 4→3.3, 5→3.9, 6→4.6</span></div>
+                    <div class="input-row"><label>Target C (in) → L/p, or given L/p → C:</label><input type="number" id="sh_C" step="any" oninput="calculate()"><input type="number" id="sh_Lp_given" step="any" placeholder="L/p given" oninput="calculate()"></div>
+                    <div class="input-row"><label>L/p (Eq. 17-34), round up to even:</label><input type="number" id="sh_Lp" class="computed" readonly><span class="unit" id="sh_Lp_note"></span></div>
+                    <div class="input-row"><label>C for the given/rounded L/p (Eq. 17-35):</label><input type="number" id="sh_Cout" class="computed" readonly><span class="unit">in</span></div>
+                    <div class="input-row"><label>H<sub>tab</sub> (Table 17-20):</label><input type="number" id="sh_Htab" step="any" class="lookup" oninput="calculate()"><span class="unit">hp</span></div>
+                    <div class="input-row"><label>Which side of the Table 17-20 peak?</label>
+                        <select id="sh_side" onchange="calculate()"><option value="post">Post-extreme (right of peak, roller fatigue): K1 = (N1/17)^1.5</option><option value="pre">Pre-extreme (left of peak, link plate): K1 = (N1/17)^1.08</option></select></div>
+                    <div class="input-row"><label>K<sub>1</sub>, K<sub>2</sub>:</label><input type="number" id="sh_K1" class="computed" readonly><input type="number" id="sh_K2" class="computed" readonly></div>
+                    <div class="input-row"><label><strong>H<sub>a</sub> = K<sub>1</sub>K<sub>2</sub>H<sub>tab</sub></strong>:</label><input type="number" id="sh_Ha" class="computed" readonly><span class="unit">hp</span></div>
+                    <div class="input-row"><label>H<sub>1</sub> link plate (17-32), K<sub>2</sub>H<sub>1</sub>:</label><input type="number" id="sh_H1" class="computed" readonly><input type="number" id="sh_H1k" class="computed" readonly><span class="unit">hp</span></div>
+                    <div class="input-row"><label>K<sub>r</sub> (17 for most chains; 29 for no. 25/35; 3.4 for no. 41):</label><input type="number" id="sh_Kr" value="17" step="any" oninput="calculate()"></div>
+                    <div class="input-row"><label>H<sub>2</sub> roller/bushing (17-33), K<sub>2</sub>H<sub>2</sub>:</label><input type="number" id="sh_H2" class="computed" readonly><input type="number" id="sh_H2k" class="computed" readonly><span class="unit">hp</span></div>
+                    <div class="input-row"><label>Life h (for Eq. 17-39, blank = 15,000):</label><input type="number" id="sh_h" step="any" oninput="calculate()"><span class="unit">hours</span></div>
+                    <div class="input-row"><label>H<sub>2</sub> with life and L<sub>p</sub> (17-39), K<sub>2</sub>H<sub>2</sub>:</label><input type="number" id="sh_H2L" class="computed" readonly><input type="number" id="sh_H2Lk" class="computed" readonly><span class="unit">hp</span></div>
+                    <div class="input-row"><label>Power for tension (blank = H<sub>a</sub>):</label><input type="number" id="sh_Hten" step="any" oninput="calculate()"><span class="unit">hp</span></div>
+                    <div class="input-row"><label>Sprocket D<sub>1</sub> = p/sin(180°/N<sub>1</sub>):</label><input type="number" id="sh_D1" class="computed" readonly><span class="unit">in</span></div>
+                    <div class="input-row"><label>Torque T = 63,025 H/n<sub>1</sub>:</label><input type="number" id="sh_T" class="computed" readonly><span class="unit">lbf·in</span></div>
+                    <div class="input-row"><label><strong>Chain tension F = T/(D<sub>1</sub>/2)</strong>:</label><input type="number" id="sh_F" class="computed" readonly><span class="unit">lbf</span></div>
+                    <div class="input-row"><label>Required H<sub>tab</sub> for a design power (H<sub>d</sub>/(K<sub>1</sub>K<sub>2</sub>)):</label><input type="number" id="sh_Hd" step="any" placeholder="H_d" oninput="calculate()"><input type="number" id="sh_Hreq" class="computed" readonly><span class="unit">hp</span></div>
+                </div>
             </div>
 
             <!-- General Equations Tab -->
@@ -1389,6 +1415,53 @@
             // EQ13: FS = Pallowed / Pdes
             if (!userModified.has('FS') && getValue('Pallowed') && getValue('Pdes')) {
                 setValue('FS', getValue('Pallowed') / getValue('Pdes'));
+            }
+            // Shigley chain method
+            {
+                const gv = id => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; };
+                const out = (id, v, dp) => { document.getElementById(id).value = (v !== null && isFinite(v) && v !== 0) ? v.toFixed(dp) : ''; };
+                const no = gv('sh_no');
+                const p = no ? no / 80 : gv('p');
+                const N1 = gv('sh_N1') ?? gv('N1'), N2 = gv('sh_N2') ?? gv('N2'), n1 = gv('sh_n1') ?? gv('n1');
+                const st = gv('sh_strands') ?? gv('strands') ?? 1;
+                const K2 = {1: 1.0, 2: 1.7, 3: 2.5, 4: 3.3, 5: 3.9, 6: 4.6}[Math.round(st)] || 1;
+                out('sh_K2', K2, 2);
+                let Lp = null;
+                const C = gv('sh_C');
+                if (p && N1 && N2 && C) {
+                    const raw = 2 * C / p + (N1 + N2) / 2 + Math.pow(N2 - N1, 2) / (4 * Math.PI * Math.PI * C / p);
+                    out('sh_Lp', raw, 3);
+                    let even = Math.ceil(raw); if (even % 2) even++;
+                    document.getElementById('sh_Lp_note').textContent = 'nearest whole ' + Math.round(raw) + ', next even ' + even;
+                    Lp = even;
+                } else { out('sh_Lp', null, 0); document.getElementById('sh_Lp_note').textContent = ''; }
+                const Lpg = gv('sh_Lp_given'); if (Lpg) Lp = Lpg;
+                if (p && N1 && N2 && Lp) {
+                    const A = N1 / 2 + N2 / 2 - Lp;
+                    const Cp = 0.25 * (-A + Math.sqrt(A * A - 8 * Math.pow((N2 - N1) / (2 * Math.PI), 2)));
+                    out('sh_Cout', Cp * p, 4);
+                } else out('sh_Cout', null, 0);
+                const K1 = N1 ? Math.pow(N1 / 17, document.getElementById('sh_side').value === 'pre' ? 1.08 : 1.5) : null;
+                out('sh_K1', K1, 4);
+                const Htab = gv('sh_Htab');
+                const Ha = (K1 && Htab) ? K1 * K2 * Htab : null;
+                out('sh_Ha', Ha, 3);
+                const H1 = (N1 && n1 && p) ? 0.004 * Math.pow(N1, 1.08) * Math.pow(n1, 0.9) * Math.pow(p, 3 - 0.07 * p) : null;
+                out('sh_H1', H1, 3); out('sh_H1k', H1 && K2 * H1, 3);
+                const Kr = gv('sh_Kr') || 17;
+                const H2 = (N1 && n1 && p) ? 1000 * Kr * Math.pow(N1, 1.5) * Math.pow(p, 0.8) / Math.pow(n1, 1.5) : null;
+                out('sh_H2', H2, 3); out('sh_H2k', H2 && K2 * H2, 3);
+                const h = gv('sh_h') || 15000;
+                const H2L = (H2 && Lp) ? H2 * Math.pow(Lp / 100, 0.4) * Math.pow(15000 / h, 0.4) : null;
+                out('sh_H2L', H2L, 3); out('sh_H2Lk', H2L && K2 * H2L, 3);
+                const D1 = (p && N1) ? p / Math.sin(Math.PI / N1) : null;
+                out('sh_D1', D1, 4);
+                const Hten = gv('sh_Hten') ?? Ha;
+                const T = (Hten && n1) ? 63025 * Hten / n1 : null;
+                out('sh_T', T, 1);
+                out('sh_F', (T && D1) ? T / (D1 / 2) : null, 1);
+                const Hd = gv('sh_Hd');
+                out('sh_Hreq', (Hd && K1) ? Hd / (K1 * K2) : null, 3);
             }
         }
 

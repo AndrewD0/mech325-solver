@@ -797,6 +797,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Tab Management
         function showTab(tabName) {
             // Hide all tabs
@@ -830,7 +833,7 @@
                     document.getElementById('procedure-tab') :
                     document.getElementById(tabName + '-tab');
                 if (activeTab) {
-                    MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                    safeTypeset([activeTab]).catch((err) => console.log(err));
                 }
             }
         }
@@ -1163,7 +1166,7 @@
             initCrosshairs();
             loadSession();
             if (window.MathJax) {
-                MathJax.typesetPromise();
+                safeTypeset();
             }
         });
     </script>

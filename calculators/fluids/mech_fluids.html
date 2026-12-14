@@ -1009,6 +1009,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         const userValues = new Set();
 
         // Variable instance mapping for syncing
@@ -1116,7 +1119,7 @@
 
             // Re-render MathJax
             if (window.MathJax) {
-                MathJax.typesetPromise([document.getElementById(tabName)]).catch((err) => console.log(err));
+                safeTypeset([document.getElementById(tabName)]).catch((err) => console.log(err));
             }
         }
 
@@ -1328,7 +1331,7 @@
             initCrosshairs();
             loadSession();
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log(err));
+                safeTypeset().catch((err) => console.log(err));
             }
         });
     </script>

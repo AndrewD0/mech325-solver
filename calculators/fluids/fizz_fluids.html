@@ -429,6 +429,19 @@
                             <label>Force due to Weight (F<sub>w</sub>) [lbf]:</label>
                             <input type="number" id="F_w" step="any" oninput="syncAllInstances('F_w'); markAsUser('F_w'); calculate()">
                         </div>
+                        <div class="input-row">
+                            <label>Load direction:</label>
+                            <select id="load_orient" onchange="calculate()">
+                                <option value="vertical">Vertical lift (F = F<sub>w</sub> + F<sub>f</sub> + F<sub>a</sub>)</option>
+                                <option value="horizontal">Horizontal / sliding (F = F<sub>f</sub> + F<sub>a</sub>, weight carried by floor)</option>
+                                <option value="incline">Up a ramp at angle &theta; (F = W sin&theta; + &mu;W cos&theta; + F<sub>a</sub>)</option>
+                            </select>
+                        </div>
+                        <div class="input-row">
+                            <label>Ramp angle &theta; (only for "up a ramp"):</label>
+                            <input type="number" id="ramp_deg" step="any" oninput="calculate()">
+                            <span class="unit">deg</span>
+                        </div>
                     </div>
 
                     <div class="subsection">
@@ -683,7 +696,7 @@
                         </div>
 
                         <div class="equation-block">
-                            <div class="equation-latex">$$A_2 = \frac{\pi}{4} d_{bore}^2$$</div>
+                            <div class="equation-latex">$$A_2 = \frac{\pi}{4} d_{rod}^2$$</div>
                             <div class="equation-inputs">
                                 <div class="var-input">
                                     <label>A<sub>2</sub></label>
@@ -692,8 +705,8 @@
                                 <span>=</span>
                                 <span>(π/4) × (</span>
                                 <div class="var-input">
-                                    <label>d<sub>bore</sub></label>
-                                    <input type="number" id="d_bore_eq3" step="any" oninput="syncAllInstances('d_bore_eq3'); markAsUser('d_bore_eq3'); calculate()">
+                                    <label>d<sub>rod</sub></label>
+                                    <input type="number" id="d_rod_eq3" step="any" oninput="syncAllInstances('d_rod_eq3'); markAsUser('d_rod_eq3'); calculate()">
                                 </div>
                                 <span>)²</span>
                             </div>
@@ -963,6 +976,36 @@
                     </div>
                 </div>
 
+                <div class="section">
+                    <h2>Extra A: Series (Synchronized) Cylinders</h2>
+                    <div class="note">Pump &rarr; cap end of cylinder 1; cylinder 1's rod-end oil &rarr; cap end of cylinder 2. They move together only if the annulus area of cylinder 1 equals the cap area of cylinder 2.</div>
+                    <div class="equation-latex">$$\tfrac{\pi}{4}(D_1^2 - d_1^2) = \tfrac{\pi}{4}D_2^2 \qquad P_2 A_{cap,2} = F_2 \qquad P_1 A_{cap,1} - P_2 A_{ann,1} = F_1 \qquad Q = A_{cap,1}\,v$$</div>
+                    <div class="input-row"><label>Loads F<sub>1</sub>, F<sub>2</sub>:</label><input type="number" id="sc_F1" step="any" oninput="calcExtras()"><input type="number" id="sc_F2" step="any" oninput="calcExtras()"><span class="unit">lb</span></div>
+                    <div class="input-row"><label>Cylinder 1 bore D<sub>1</sub>, rod d<sub>1</sub>:</label><input type="number" id="sc_D1" step="any" oninput="calcExtras()"><input type="number" id="sc_d1" step="any" oninput="calcExtras()"><span class="unit">in</span></div>
+                    <div class="input-row"><label>Required D<sub>2</sub> = &radic;(D<sub>1</sub>&sup2; &minus; d<sub>1</sub>&sup2;):</label><input type="number" id="sc_D2req" class="computed" readonly><span class="unit">in (pick a bore that matches exactly, e.g. 5/3 &rarr; 4)</span></div>
+                    <div class="input-row"><label>Cylinder 2 bore D<sub>2</sub> used (blank = required):</label><input type="number" id="sc_D2" step="any" oninput="calcExtras()"><span class="unit">in</span></div>
+                    <div class="input-row"><label>A<sub>cap,1</sub>, A<sub>ann,1</sub>, A<sub>cap,2</sub>:</label><input type="number" id="sc_Ac1" class="computed" readonly><input type="number" id="sc_Aa1" class="computed" readonly><input type="number" id="sc_Ac2" class="computed" readonly><span class="unit">in&sup2;</span></div>
+                    <div class="input-row"><label>Area mismatch (A<sub>ann,1</sub> vs A<sub>cap,2</sub>):</label><input type="number" id="sc_mis" class="computed" readonly><span class="unit">%</span></div>
+                    <div class="input-row"><label>P<sub>2</sub> (between cylinders):</label><input type="number" id="sc_P2" class="computed" readonly><span class="unit">psi</span></div>
+                    <div class="input-row"><label><strong>P<sub>1</sub> (pump / working pressure)</strong>:</label><input type="number" id="sc_P1" class="computed" readonly><span class="unit">psi</span></div>
+                    <div class="input-row"><label>Extend speed v:</label><input type="number" id="sc_v" step="any" oninput="calcExtras()"><span class="unit">ft/min</span></div>
+                    <div class="input-row"><label><strong>Pump flow Q</strong>:</label><input type="number" id="sc_Q" class="computed" readonly><span class="unit">gpm</span></div>
+                    <div class="input-row"><label>Motor hp = Q&middot;P<sub>1</sub>/(1714&middot;&eta;):</label><input type="number" id="sc_HP" class="computed" readonly><span class="unit">hp (uses &eta; from Step 11)</span></div>
+                </div>
+
+                <div class="section">
+                    <h2>Extra B: Boom / Lever (load speed and force &rarr; cylinder)</h2>
+                    <div class="note">Draw the geometry first. r<sub>load</sub> = pivot to load, r<sub>cyl</sub> = pivot to the cylinder pin, &theta; = angle between the cylinder and the boom. Uses the course key's method (divide by sin &theta;).</div>
+                    <div class="equation-latex">$$v_{cyl} = \frac{v_{load}\,(r_{cyl}/r_{load})}{\sin\theta} \qquad F_{cyl} = \frac{W\,(r_{load}/r_{cyl})}{\sin\theta}$$</div>
+                    <div class="input-row"><label>Load speed v<sub>load</sub>:</label><input type="number" id="bm_vL" step="any" oninput="calcExtras()"><span class="unit">in/s</span></div>
+                    <div class="input-row"><label>Load force W (perpendicular to boom):</label><input type="number" id="bm_W" step="any" oninput="calcExtras()"><span class="unit">lb</span></div>
+                    <div class="input-row"><label>r<sub>load</sub>, r<sub>cyl</sub>:</label><input type="number" id="bm_rL" step="any" oninput="calcExtras()"><input type="number" id="bm_rC" step="any" oninput="calcExtras()"><span class="unit">same units</span></div>
+                    <div class="input-row"><label>&theta; (cylinder to boom; 90 if perpendicular):</label><input type="number" id="bm_th" value="90" step="any" oninput="calcExtras()"><span class="unit">deg</span></div>
+                    <div class="input-row"><label>Pin speed v<sub>load</sub>&middot;r<sub>cyl</sub>/r<sub>load</sub>:</label><input type="number" id="bm_vpin" class="computed" readonly><span class="unit">in/s</span></div>
+                    <div class="input-row"><label><strong>Cylinder speed</strong>:</label><input type="number" id="bm_vc" class="computed" readonly><input type="number" id="bm_vc_fpm" class="computed" readonly><span class="unit">in/s, ft/min (enter in Step 6)</span></div>
+                    <div class="input-row"><label><strong>Cylinder force</strong>:</label><input type="number" id="bm_Fc" class="computed" readonly><span class="unit">lb (use as F<sub>w</sub> in Step 1)</span></div>
+                </div>
+
                 <div class="note">
                     <strong>💡 Color Key:</strong> White = User Input, Yellow = Table/Graph Lookup, Green = Calculated
                 </div>
@@ -1008,7 +1051,7 @@
                         <div class="equation-latex">$$A_1 = \frac{\pi}{4}(d_{bore}^2 - d_{rod}^2)$$</div>
                     </div>
                     <div class="equation-block">
-                        <div class="equation-latex">$$A_2 = \frac{\pi}{4} d_{bore}^2$$</div>
+                        <div class="equation-latex">$$A_2 = \frac{\pi}{4} d_{rod}^2$$</div>
                     </div>
                 </div>
 
@@ -1074,6 +1117,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         const userValues = new Set();
 
         function markAsUser(id) {
@@ -1093,9 +1139,10 @@
             'k': ['k', 'k_eq'],
             'L': ['L', 'L_eq'],
             'L_b': ['L_b_eq'],
-            'd_rod': ['d_rod', 'd_rod_eq', 'd_rod_eq2'],
+            'd_rod': ['d_rod', 'd_rod_eq', 'd_rod_eq2', 'd_rod_eq3'],
             'P': ['P', 'P_eq', 'P_eq2', 'P_eq3'],
-            'd_bore': ['d_bore', 'd_bore_eq', 'd_bore_eq2', 'd_bore_eq3', 'd_bore_eq4', 'd_bore_eq5'],
+            'd_bore': ['d_bore', 'd_bore_eq2', 'd_bore_eq4', 'd_bore_eq5'],
+            'd_bore_min': ['d_bore_eq'],
             'A_1': ['A_1_eq', 'A_1_eq2', 'A_1_eq3'],
             'A_2': ['A_2_eq', 'A_2_eq2'],
             'F_push': ['F_push_eq'],
@@ -1242,7 +1289,7 @@
 
             // Re-render MathJax
             if (window.MathJax) {
-                MathJax.typesetPromise([document.getElementById('F_push_latex'), document.getElementById('F_pull_latex')]).catch((err) => console.log('MathJax error:', err));
+                safeTypeset([document.getElementById('F_push_latex'), document.getElementById('F_pull_latex')]).catch((err) => console.log('MathJax error:', err));
             }
         }
 
@@ -1278,7 +1325,7 @@
 
             // Re-render MathJax
             if (window.MathJax) {
-                MathJax.typesetPromise([document.getElementById('Q_push_latex'), document.getElementById('Q_pull_latex')]).catch((err) => console.log('MathJax error:', err));
+                safeTypeset([document.getElementById('Q_push_latex'), document.getElementById('Q_pull_latex')]).catch((err) => console.log('MathJax error:', err));
             }
         }
 
@@ -1302,9 +1349,11 @@
             const eta = parseFloat(document.getElementById('eta').value) || 0.85;
 
             // Step 1c: Friction force
+            const orient = document.getElementById('load_orient') ? document.getElementById('load_orient').value : 'vertical';
+            const th = (parseFloat(document.getElementById('ramp_deg').value) || 0) * Math.PI / 180;
             let F_f = 0;
             if (!isNaN(mu) && mu > 0) {
-                F_f = mu * F_w;
+                F_f = orient === 'incline' ? mu * F_w * Math.cos(th) : mu * F_w;
             }
             document.getElementById('F_f_eq').value = F_f.toFixed(2);
             syncAllInstances('F_f_eq');
@@ -1320,7 +1369,7 @@
             syncAllInstances('F_a_eq');
 
             // Step 1g: Total force
-            const F = F_w + F_f + F_a;
+            const F = orient === 'horizontal' ? F_f + F_a : orient === 'incline' ? F_w * Math.sin(th) + F_f + F_a : F_w + F_f + F_a;
             document.getElementById('F_eq').value = F.toFixed(2);
             syncAllInstances('F_eq');
 
@@ -1332,11 +1381,11 @@
             // Step 5: Calculated bore diameter
             const d_bore_calc = P !== 0 ? Math.sqrt((4 * F) / (Math.PI * P)) : 0;
             document.getElementById('d_bore_eq').value = d_bore_calc.toFixed(4);
-            syncAllInstances('d_bore_eq');
 
             // Piston areas
             const A_1 = (Math.PI / 4) * (d_bore * d_bore - d_rod * d_rod);
-            const A_2 = (Math.PI / 4) * d_bore * d_bore;
+            // Guide: A2 = rod area, A1 = annulus. Regular push = P(A1+A2) = P*bore area; regen push = P*A2
+            const A_2 = (Math.PI / 4) * d_rod * d_rod;
             document.getElementById('A_1_eq').value = A_1.toFixed(4);
             syncAllInstances('A_1_eq');
             document.getElementById('A_2_eq').value = A_2.toFixed(4);
@@ -1438,9 +1487,46 @@
             updateForceFormulas();
             updateFlowFormulas();
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+                safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
-    </script>
+    
+        function calcExtras() {
+            const gv = id => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; };
+            const out = (id, v, dp) => { document.getElementById(id).value = (v !== null && isFinite(v)) ? v.toFixed(dp) : ''; };
+            const A = d => Math.PI / 4 * d * d;
+            // Series cylinders
+            const D1 = gv('sc_D1'), d1 = gv('sc_d1');
+            const D2req = (D1 && d1 !== null && D1 > d1) ? Math.sqrt(D1 * D1 - d1 * d1) : null;
+            out('sc_D2req', D2req, 4);
+            const D2 = gv('sc_D2') ?? D2req;
+            const Ac1 = D1 ? A(D1) : null, Aa1 = (D1 && d1 !== null) ? A(D1) - A(d1) : null, Ac2 = D2 ? A(D2) : null;
+            out('sc_Ac1', Ac1, 4); out('sc_Aa1', Aa1, 4); out('sc_Ac2', Ac2, 4);
+            out('sc_mis', (Aa1 && Ac2) ? (Ac2 - Aa1) / Aa1 * 100 : null, 2);
+            const F1 = gv('sc_F1'), F2 = gv('sc_F2');
+            const P2 = (F2 !== null && Ac2) ? F2 / Ac2 : null;
+            out('sc_P2', P2, 1);
+            const P1 = (F1 !== null && P2 !== null && Ac1 && Aa1) ? (F1 + P2 * Aa1) / Ac1 : null;
+            out('sc_P1', P1, 1);
+            const v = gv('sc_v');
+            const Q = (Ac1 && v) ? Ac1 * v * 12 / 231 : null;
+            out('sc_Q', Q, 3);
+            const eta = gv('eta') || 0.85;
+            out('sc_HP', (Q && P1) ? Q * P1 / (1714 * eta) : null, 3);
+            // Boom
+            const vL = gv('bm_vL'), W = gv('bm_W'), rL = gv('bm_rL'), rC = gv('bm_rC'), th = gv('bm_th') ?? 90;
+            const s = Math.sin(th * Math.PI / 180);
+            const vpin = (vL && rL && rC) ? vL * rC / rL : null;
+            out('bm_vpin', vpin, 4);
+            const vc = (vpin && s) ? vpin / s : null;
+            out('bm_vc', vc, 4); out('bm_vc_fpm', vc ? vc * 5 : null, 3);
+            out('bm_Fc', (W && rL && rC && s) ? W * (rL / rC) / s : null, 1);
+            try { const st = {}; document.querySelectorAll('[id^=sc_],[id^=bm_]').forEach(e => { if (!e.readOnly) st[e.id] = e.value; }); localStorage.setItem('fluidsExtras', JSON.stringify(st)); } catch (e) {}
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            try { const st = JSON.parse(localStorage.getItem('fluidsExtras') || '{}'); Object.entries(st).forEach(([k, v]) => { const e = document.getElementById(k); if (e) e.value = v; }); } catch (e) {}
+            calcExtras();
+        });
+</script>
 </body>
 </html>

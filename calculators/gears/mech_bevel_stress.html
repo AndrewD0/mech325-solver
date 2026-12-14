@@ -1790,6 +1790,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // User-modified values tracking
         const userValues = new Set();
 
@@ -1838,7 +1841,7 @@
             event.currentTarget.classList.add('active');
 
             if (typeof MathJax !== 'undefined' && activeTab) {
-                MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                safeTypeset([activeTab]).catch((err) => console.log(err));
             }
         }
 
@@ -2054,6 +2057,12 @@
             const Cxc = getValue('Cxc');
             if (Cxc) setValue('Cxc_eq21', Cxc, 1);
 
+            // Pinion pitch diameter from NP/Pd if not typed; Dp (contact) follows D
+            {
+                const NPv = getValue('NP'), Pdv = getValue('Pd');
+                if (NPv && Pdv && !userValues.has('D') && !getValue('D')) setValue('D', NPv / Pdv);
+                if (getValue('D') && !userValues.has('Dp') && !getValue('Dp')) setValue('Dp', getValue('D'));
+            }
             // Step 3: Pitch line velocity
             const D = getValue('D');
             const n = getValue('n');
@@ -2403,7 +2412,7 @@
             initCrosshairs();
             loadSession();
             if (window.MathJax) {
-                MathJax.typesetPromise();
+                safeTypeset();
             }
         });
     </script>

@@ -1071,6 +1071,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         const userValues = new Set();
         let crosshairsActive = false;
         let crosshairsFeatureEnabled = false;
@@ -1333,7 +1336,7 @@
             event.currentTarget.classList.add('active');
 
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                safeTypeset([activeTab]).catch((err) => console.log(err));
             }
         }
 
@@ -1465,7 +1468,7 @@
             initCrosshairs();
             loadSession();
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise();
+                safeTypeset();
             }
         });
     </script>

@@ -607,6 +607,15 @@
                         <div class="note">
                             Default: k = 5 for V-belts, k = 3 for flat belts
                         </div>
+                        <div class="equation-block">
+                            <div class="equation-latex">$$F_{shaft} = \frac{2T}{D}\cdot\frac{k+1}{k-1}$$</div>
+                        </div>
+                        <div class="input-row">
+                            <label>Shaft Force from Belt (F<sub>shaft</sub>):</label>
+                            <input type="number" id="F_belt_shaft" class="computed" readonly step="any">
+                            <span class="unit">lbf</span>
+                        </div>
+                        <div class="note">Uses T from Step 1 and D = sheave pitch diameter above. Resolve into x/y using the belt angle.</div>
                     </div>
                 </div>
 
@@ -628,6 +637,7 @@
                             <input type="number" id="V_shear" step="any" oninput="syncAllInstances('V_shear'); markAsUser('V_shear'); calculate()">
                             <span class="unit">lbf</span>
                         </div>
+                        <div class="note">Enter V to get the shear-only diameter (Step 10, e.g. at a bearing with no moment): result appears under Shaft Diameter.</div>
                         <div class="input-row">
                             <label>Resultant Bending Moment (M):</label>
                             <input type="number" id="M" step="any" oninput="syncAllInstances('M'); markAsUser('M'); calculate()">
@@ -925,6 +935,14 @@
 
                     <div class="input-row">
                         <label><strong>Standard Diameter (D<sub>std</sub>):</strong></label>
+                        <div class="equation-block">
+                            <div class="equation-latex">$$D_{shear} = \sqrt{\frac{2.94\,K_t\,V\,N}{s'_n}}$$</div>
+                        </div>
+                        <div class="input-row">
+                            <label>Shear-only Diameter (D<sub>shear</sub>):</label>
+                            <input type="number" id="D_shear" class="computed" readonly step="any">
+                            <span class="unit">in</span>
+                        </div>
                         <input type="number" id="D_std" class="lookup" step="any" oninput="syncAllInstances('D_std'); markAsUser('D_std'); calculate()">
                         <span class="unit">in</span>
                     </div>
@@ -1050,10 +1068,16 @@
                         <div class="note">
                             Default: SAE 1018 cold drawn: S<sub>y</sub> = 51 ksi
                         </div>
+                        <div class="input-row">
+                            <label>Design Factor for Key (N):</label>
+                            <input type="number" id="N_key" value="3" step="any" oninput="markAsUser('N_key'); calculate()">
+                            <span class="unit">-</span>
+                        </div>
+                        <div class="note">Guide step 28: N = 3 if not given. If H &ne; W (rectangular key), L<sub>min</sub> = larger of 4TN/(DWs<sub>y</sub>) and 4TN/(DHs<sub>y</sub>).</div>
 
                         <div class="equation-block">
                             <div class="equation-latex">
-                                $$L_{min} = \frac{4T}{S_y \cdot W \cdot D}$$
+                                $$L_{min} = \frac{4TN}{D\,W\,s_y}\;\text{or}\;\frac{4TN}{D\,H\,s_y}\ \text{(larger)}$$
                             </div>
                             <div class="equation-inputs">
                                 <div class="var-input">
@@ -1062,7 +1086,7 @@
                                     <span class="unit-inline">[in]</span>
                                 </div>
                                 <span>=</span>
-                                <span>4 ×</span>
+                                <span>4N ×</span>
                                 <div class="var-input">
                                     <label>T</label>
                                     <input type="number" id="T_key_eq" step="any" oninput="syncAllInstances('T_key_eq'); markAsUser('T_key_eq'); calculate()">
@@ -1102,6 +1126,21 @@
 
                 <div class="note">
                     <strong>Steps 29-31 (Manual):</strong> Verify key length is suitable (ideally &lt;1.5"), round to standard size, compute keyseat (S) and keyway (T) dimensions. See PDF page 122 for formulas.
+                </div>
+
+                <div class="section">
+                    <h2>Shigley Method: DE-Goodman Shaft Check (Eq. 7-7/7-8, with axial load)</h2>
+                    <div class="note">For Shigley-style shaft questions (e.g. Shigley 7-4, 7-6). Independent of the Mott steps above. A rotating shaft with steady loads: M is alternating (M<sub>a</sub> = M, M<sub>m</sub> = 0), steady torque and axial force are mean.</div>
+                    <div class="equation-latex">$$\frac{1}{n_f} = \frac{4}{\pi d^3}\left\{\frac{\sqrt{(8K_fM_a + K_{fa}F_ad)^2 + 48(K_{fs}T_a)^2}}{S_e} + \frac{\sqrt{(8K_fM_m + K_{fa}F_md)^2 + 48(K_{fs}T_m)^2}}{S_{ut}}\right\}$$</div>
+                    <div class="input-row"><label>M<sub>a</sub>, M<sub>m</sub> (lbf&middot;in):</label><input type="number" id="sg_Ma" step="any" oninput="calcShigleyShaft()"><input type="number" id="sg_Mm" step="any" value="0" oninput="calcShigleyShaft()"></div>
+                    <div class="input-row"><label>T<sub>a</sub>, T<sub>m</sub> (lbf&middot;in):</label><input type="number" id="sg_Ta" step="any" value="0" oninput="calcShigleyShaft()"><input type="number" id="sg_Tm" step="any" oninput="calcShigleyShaft()"></div>
+                    <div class="input-row"><label>Axial F<sub>a</sub>, F<sub>m</sub> (lbf):</label><input type="number" id="sg_Fa" step="any" value="0" oninput="calcShigleyShaft()"><input type="number" id="sg_Fm" step="any" value="0" oninput="calcShigleyShaft()"></div>
+                    <div class="input-row"><label>K<sub>f</sub> (bending), K<sub>fs</sub> (torsion), K<sub>fa</sub> (axial):</label><input type="number" id="sg_Kf" step="any" value="1" oninput="calcShigleyShaft()"><input type="number" id="sg_Kfs" step="any" value="1" oninput="calcShigleyShaft()"><input type="number" id="sg_Kfa" step="any" value="1" oninput="calcShigleyShaft()"></div>
+                    <div class="input-row"><label>S<sub>e</sub> (fully corrected), S<sub>ut</sub>, S<sub>y</sub> (psi):</label><input type="number" id="sg_Se" step="any" oninput="calcShigleyShaft()"><input type="number" id="sg_Sut" step="any" oninput="calcShigleyShaft()"><input type="number" id="sg_Sy" step="any" oninput="calcShigleyShaft()"></div>
+                    <div class="input-row"><label>Diameter d (in), target n (for required d):</label><input type="number" id="sg_d" step="any" oninput="calcShigleyShaft()"><input type="number" id="sg_n" step="any" value="1.5" oninput="calcShigleyShaft()"></div>
+                    <div class="input-row"><label><strong>Fatigue n<sub>f</sub> (DE-Goodman)</strong>:</label><input type="number" id="sg_nf" class="computed" readonly></div>
+                    <div class="input-row"><label>Max von Mises &sigma;&prime;<sub>max</sub>, yield n<sub>y</sub> = S<sub>y</sub>/&sigma;&prime;<sub>max</sub>:</label><input type="number" id="sg_smax" class="computed" readonly><input type="number" id="sg_ny" class="computed" readonly></div>
+                    <div class="input-row"><label><strong>Required d for target n</strong> (Eq. 7-8, axial ignored):</label><input type="number" id="sg_dreq" class="computed" readonly><span class="unit">in</span></div>
                 </div>
 
                 <div class="note">
@@ -1179,7 +1218,7 @@
                 <div class="section">
                     <h3>Key Length</h3>
                     <div class="equation-block">
-                        <div class="equation-latex">$$L_{min} = \frac{4T}{S_y \cdot W \cdot D}$$</div>
+                        <div class="equation-latex">$$L_{min} = \frac{4TN}{D\,W\,s_y}\;\text{or}\;\frac{4TN}{D\,H\,s_y}\ \text{(larger)}$$</div>
                     </div>
                 </div>
             </div>
@@ -1231,6 +1270,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         const userValues = new Set();
         let crosshairsEnabled = false;
 
@@ -1490,6 +1532,12 @@
                 Wr = Wt * Math.tan(phi_rad) * Math.cos(gamma_rad);
             }
 
+            // Belt shaft force (guide step 2f/2g): F = (2T/D)(k+1)/(k-1)
+            const k_belt = parseFloat(document.getElementById('k_belt').value) || 5;
+            const F_belt = (compType === 'vbelt' || compType === 'flatbelt') && D_pitch > 0 && k_belt > 1
+                ? (2 * T / D_pitch) * (k_belt + 1) / (k_belt - 1) : 0;
+            const fbEl = document.getElementById('F_belt_shaft');
+            if (fbEl) fbEl.value = F_belt ? F_belt.toFixed(2) : '';
             // Sync to Wr equation boxes
             syncValue('Wt_eq2', Wt, 2);
             syncValue('phi_eq', phi, 2);
@@ -1573,6 +1621,11 @@
             syncValue('T_loc_eq', T_loc, 2);
             syncValue('D_min_eq', D_min, 4);
             syncAllInstances('D_min_eq');
+            // Shear-only diameter: D = sqrt(2.94 Kt V N / s'n)
+            const V_shear = parseFloat(document.getElementById('V_shear').value) || 0;
+            const D_shear = (sn_prime > 0 && V_shear > 0) ? Math.sqrt(2.94 * Kt * V_shear * N_design / (sn_prime * 1000)) : 0;
+            const dsEl = document.getElementById('D_shear');
+            if (dsEl) dsEl.value = D_shear ? D_shear.toFixed(4) : '';
 
             // Bearing load rating
             const R_bearing = parseFloat(document.getElementById('R_bearing').value) || 0;
@@ -1595,7 +1648,11 @@
             const T_key = parseFloat(document.getElementById('T_key').value) || 0;
             const Sy_key = parseFloat(document.getElementById('Sy_key').value) || 51;
 
-            const L_min_key = (Sy_key * 1000 * W_key * D_key) !== 0 ? (4 * T_key) / (Sy_key * 1000 * W_key * D_key) : 0;
+            const N_key = parseFloat(document.getElementById('N_key').value) || 3;
+            const H_key = parseFloat(document.getElementById('H_key').value) || W_key;
+            const L_shear_key = (Sy_key * W_key * D_key) !== 0 ? (4 * T_key * N_key) / (Sy_key * 1000 * W_key * D_key) : 0;
+            const L_comp_key = (Sy_key * H_key * D_key) !== 0 ? (4 * T_key * N_key) / (Sy_key * 1000 * H_key * D_key) : 0;
+            const L_min_key = Math.max(L_shear_key, L_comp_key);
 
             // Sync to L_min_key equation boxes
             syncValue('T_key_eq', T_key, 2);
@@ -1666,6 +1723,7 @@
                 document.getElementById('k_bearing').value = '3';
                 // Key
                 document.getElementById('Sy_key').value = '51';
+                document.getElementById('N_key').value = '3';
                 localStorage.removeItem('shaftSession');
                 updateForceInputs();
                 calculate();
@@ -1679,9 +1737,34 @@
             updateForceInputs();
             // Trigger MathJax rendering
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+                safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
-    </script>
+    
+        function calcShigleyShaft() {
+            const g = id => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; };
+            const out = (id, v, dp) => { document.getElementById(id).value = (v && isFinite(v)) ? v.toFixed(dp) : ''; };
+            const Ma = g('sg_Ma'), Mm = g('sg_Mm'), Ta = g('sg_Ta'), Tm = g('sg_Tm'), Fa = g('sg_Fa'), Fm = g('sg_Fm');
+            const Kf = g('sg_Kf') || 1, Kfs = g('sg_Kfs') || 1, Kfa = g('sg_Kfa') || 1;
+            const Se = g('sg_Se'), Sut = g('sg_Sut'), Sy = g('sg_Sy'), d = g('sg_d'), n = g('sg_n') || 1;
+            if (d && Se && Sut) {
+                const A = Math.sqrt(Math.pow(8 * Kf * Ma + Kfa * Fa * d, 2) + 48 * Math.pow(Kfs * Ta, 2)) / Se;
+                const B = Math.sqrt(Math.pow(8 * Kf * Mm + Kfa * Fm * d, 2) + 48 * Math.pow(Kfs * Tm, 2)) / Sut;
+                out('sg_nf', 1 / (4 / (Math.PI * d * d * d) * (A + B)), 3);
+            } else out('sg_nf', 0, 3);
+            if (d) {
+                const sig = 32 * Kf * (Ma + Mm) / (Math.PI * d * d * d) + 4 * Kfa * (Fa + Fm) / (Math.PI * d * d);
+                const tau = 16 * Kfs * (Ta + Tm) / (Math.PI * d * d * d);
+                const smax = Math.sqrt(sig * sig + 3 * tau * tau);
+                out('sg_smax', smax, 0);
+                out('sg_ny', Sy && smax ? Sy / smax : 0, 3);
+            }
+            if (Se && Sut) {
+                const term = Math.sqrt(4 * Math.pow(Kf * Ma, 2) + 3 * Math.pow(Kfs * Ta, 2)) / Se + Math.sqrt(4 * Math.pow(Kf * Mm, 2) + 3 * Math.pow(Kfs * Tm, 2)) / Sut;
+                out('sg_dreq', Math.cbrt(16 * n / Math.PI * term), 4);
+            }
+        }
+        document.addEventListener('DOMContentLoaded', () => { try { calcShigleyShaft(); } catch (e) {} });
+</script>
 </body>
 </html>

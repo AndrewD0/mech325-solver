@@ -613,6 +613,10 @@
                     <input type="number" id="KR" step="any" value="1.0" oninput="markAsUser('KR'); calculate()">
                 </div>
                 <div class="note">Typically 1.0 for 99% reliability</div>
+                <div class="input-row">
+                    <label>SF - Safety Factor (multiplies required s<sub>at</sub>, s<sub>ac</sub>):</label>
+                    <input type="number" id="SF_hel" step="any" value="1.0" oninput="calculate()">
+                </div>
             </div>
 
             <div class="section">
@@ -1318,6 +1322,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         const userValues = new Set();
         let crosshairsActive = false;
         let crosshairsFeatureEnabled = false;
@@ -1338,7 +1345,7 @@
 
             // Re-render MathJax for the new tab
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                safeTypeset([activeTab]).catch((err) => console.log(err));
             }
         }
 
@@ -1577,14 +1584,15 @@
             const sac = getValue('sac');
 
             // Step 38: Design allowable strengths
+            const SFh = parseFloat(document.getElementById('SF_hel').value) || 1;
             if (sacP && KR && !userValues.has('SacP')) {
-                setValue('SacP', sacP * KR);
+                setValue('SacP', sacP * KR * SFh);
             }
             if (sacG && KR && !userValues.has('SacG')) {
-                setValue('SacG', sacG * KR);
+                setValue('SacG', sacG * KR * SFh);
             }
             if (sac && KR && !userValues.has('Sac')) {
-                setValue('Sac', sac * KR);
+                setValue('Sac', sac * KR * SFh);
             }
 
             const SacP = getValue('SacP');
@@ -1736,7 +1744,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             initCrosshairs();
             loadSession();
-            MathJax.typesetPromise();
+            safeTypeset();
         });
     </script>
 </body>

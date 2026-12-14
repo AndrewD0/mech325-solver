@@ -665,6 +665,15 @@
                 </div>
             </div>
 
+            <div class="equation-block">
+                <div class="equation-latex">$$C = \frac{N_1 + N_2}{2P_d} = \frac{N_1 + N_2}{2P_n\cos\psi}$$</div>
+                <div class="equation-inputs">
+                    <div class="var-input"><label>Mating gear N<sub>2</sub> =</label><input type="number" id="N_mate" step="1" oninput="calculate()"><span class="unit">teeth</span></div>
+                    <div class="var-input"><label>Center distance C =</label><input type="number" id="C_hel" class="computed" readonly><span class="unit">in</span></div>
+                    <div class="var-input"><label>Mating D<sub>2</sub> =</label><input type="number" id="D_mate" class="computed" readonly><span class="unit">in</span></div>
+                </div>
+            </div>
+
             <div class="divider"></div>
 
             <!-- Step 5: Pressure Angle Conversion -->
@@ -1019,6 +1028,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Tab Management
         function showTab(tabName) {
             // Hide all tabs
@@ -1041,7 +1053,7 @@
             // Re-render MathJax for the active tab
             if (typeof MathJax !== 'undefined') {
                 if (activeTab) {
-                    MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                    safeTypeset([activeTab]).catch((err) => console.log(err));
                 }
             }
         }
@@ -1295,6 +1307,11 @@
                 // Step 4: Pitch diameter
                 if (N && N > 0) {
                     setValue('D', N / Pd_final);
+                }
+                {
+                    const Nm = parseFloat(document.getElementById('N_mate').value);
+                    document.getElementById('C_hel').value = (N > 0 && Nm > 0) ? ((N + Nm) / (2 * Pd_final)).toFixed(4) : '';
+                    document.getElementById('D_mate').value = (Nm > 0) ? (Nm / Pd_final).toFixed(4) : '';
                 }
 
                 // Step 6: Number of axial pitches

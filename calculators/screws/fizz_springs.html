@@ -2311,6 +2311,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Variable instance mapping for synchronization
         // All instances of a variable are linked and sync together
         const varInstanceMap = {
@@ -2534,7 +2537,7 @@
             const L0 = parseFloat(document.getElementById('L0').value) || 0;
             let Ls;
 
-            if (endType === 'plain') {
+            if (endType === 'plain' || endType === 'squared') { // Table 10-1: Ls = d(Nt+1) for plain and squared (not ground)
                 Ls = d * (Nt + 1);
             } else {
                 Ls = d * Nt;
@@ -2598,10 +2601,12 @@
             }
 
             // Gerber criterion
-            if (Ssu > 0 && tau_m > 0 && tau_a > 0 && Sse > 0) {
+            if (Ssu > 0 && tau_m > 0 && tau_a > 0 && Ssa > 0) {
                 const term1 = 0.5 * Math.pow(Ssu / tau_m, 2);
-                const term2 = tau_a / Sse;
-                const innerSqrt = Math.sqrt(1 + Math.pow((2 * tau_m * Sse) / (Ssu * tau_a), 2));
+                // Gerber uses the Gerber endurance limit, Shigley Eq. 10-29b: Sse = Ssa / (1 - (Ssm/Ssu)^2)
+                const SseG = Ssa / (1 - Math.pow(Ssm / Ssu, 2));
+                const term2 = tau_a / SseG;
+                const innerSqrt = Math.sqrt(1 + Math.pow((2 * tau_m * SseG) / (Ssu * tau_a), 2));
                 const nf_gerber = term1 * term2 * (-1 + innerSqrt);
                 const nf_gerber_el = document.getElementById('nf_gerber');
                 if (nf_gerber_el) nf_gerber_el.value = nf_gerber.toFixed(4);
@@ -2678,7 +2683,7 @@
             document.getElementById(tabName).classList.add('active');
             event.target.classList.add('active');
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise().catch((err) => console.log(err));
+                safeTypeset().catch((err) => console.log(err));
             }
         }
 
@@ -2854,7 +2859,7 @@
 
             // Re-render MathJax
             if (window.MathJax) {
-                MathJax.typesetPromise([eqNt, eqLs, eqL0]).catch((err) => console.log('MathJax error:', err));
+                safeTypeset([eqNt, eqLs, eqL0]).catch((err) => console.log('MathJax error:', err));
             }
         }
 
@@ -3128,7 +3133,7 @@
             updateEndTypeEquations();
             // Trigger MathJax rendering
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+                safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
     </script>

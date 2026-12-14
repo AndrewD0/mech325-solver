@@ -1035,6 +1035,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Track which values are user-entered vs computed
         let userValues = new Set(['Pd', 'phi', 'Np', 'Ng']);
         let crosshairsActive = false;
@@ -1076,7 +1079,7 @@
             if (tabName === 'equations' || tabName === 'procedure') {
                 const activeTab = document.getElementById(tabName + '-tab');
                 if (activeTab) {
-                    MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                    safeTypeset([activeTab]).catch((err) => console.log(err));
                 }
             }
         }
@@ -1219,7 +1222,7 @@
                     bText.textContent = '= (1.2 / Pd) + 0.002';
                     cText.textContent = '= (0.2 / Pd) + 0.002';
                 }
-                MathJax.typesetPromise([bLatex, cLatex]);
+                safeTypeset([bLatex, cLatex]);
             } else {
                 pitchIndicator.innerHTML = '';
             }

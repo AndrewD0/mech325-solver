@@ -720,6 +720,31 @@
                     <div id="pv_check" class="info-box"></div>
                 </div>
 
+                <!-- Wear (guide step 10 / Shigley 12-32) -->
+                <div class="section">
+                    <h2>Wear (if a wear limit is given)</h2>
+                    <div class="equation-block">
+                        <div class="equation-latex">$$w = \frac{f_1 f_2 K n_d F N t}{3L} \qquad t = \frac{3 L w}{f_1 f_2 K n_d F N}$$</div>
+                    </div>
+                    <div class="input-row"><label>Wear factor K (Table 12-8, e.g. Oiles 500 = 0.6e-10, Oiles 800 = 3e-10):</label>
+                        <input type="number" id="K_wear" step="any" oninput="calculate()"><span class="unit">in³·min/(lbf·ft·h)</span></div>
+                    <div class="input-row"><label>Motion factor f<sub>1</sub> (Table 12-10; use the upper value):</label>
+                        <input type="number" id="f1_wear" value="1" step="any" oninput="calculate()"><span class="unit">-</span></div>
+                    <div class="input-row"><label>Environment factor f<sub>2</sub> (Table 12-11; clean &lt;140°F = 1):</label>
+                        <input type="number" id="f2_wear" value="1" step="any" oninput="calculate()"><span class="unit">-</span></div>
+                    <div class="input-row"><label>Operating time t (leave blank to solve for t):</label>
+                        <input type="number" id="t_wear" step="any" oninput="calculate()"><span class="unit">h</span></div>
+                    <div class="input-row"><label>Allowable wear w<sub>allow</sub>:</label>
+                        <input type="number" id="w_allow" step="any" oninput="calculate()"><span class="unit">in</span></div>
+                    <div class="input-row"><label><strong>Wear w:</strong></label>
+                        <input type="number" id="w_wear" class="computed" readonly step="any"><span class="unit">in</span></div>
+                    <div class="input-row"><label><strong>Hours to reach w<sub>allow</sub>:</strong></label>
+                        <input type="number" id="t_allow" class="computed" readonly step="any"><span class="unit">h</span></div>
+                    <div class="input-row"><label><strong>Revolutions to reach w<sub>allow</sub>:</strong></label>
+                        <input type="number" id="rev_allow" class="computed" readonly step="any"><span class="unit">rev</span></div>
+                    <div class="info-box">Uses F, N, n<sub>d</sub> and L from above (set n<sub>d</sub> = 1 to match Shigley 12-32 exactly). For a given number of revolutions, t = revs/(60N).</div>
+                </div>
+
                 <!-- Step 11: Frictional Power Loss -->
                 <div class="section">
                     <h2>Step 11: Calculate Frictional Power Loss</h2>
@@ -1000,6 +1025,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Variable instance mapping for synchronization
         const varInstanceMap = {
             'd': ['d', 'd_eq1', 'd_eq2', 'd_eq3'],
@@ -1176,6 +1204,18 @@
 
             const H_f = (T_friction * N) / 63025;
             setValue('H_f', H_f);
+            // Wear: w = f1 f2 K nd F N t / (3L)
+            const Kw = parseFloat(document.getElementById('K_wear').value) || 0;
+            const f1w = parseFloat(document.getElementById('f1_wear').value) || 1;
+            const f2w = parseFloat(document.getElementById('f2_wear').value) || 1;
+            const tw = parseFloat(document.getElementById('t_wear').value) || 0;
+            const wal = parseFloat(document.getElementById('w_allow').value) || 0;
+            const ndw = n_d || 1;
+            const rate = (L > 0) ? f1w * f2w * Kw * ndw * F * N / (3 * L) : 0; // in per hour
+            document.getElementById('w_wear').value = (rate && tw) ? (rate * tw).toExponential(4) : '';
+            const tal = (rate && wal) ? wal / rate : 0;
+            document.getElementById('t_allow').value = tal ? tal.toFixed(2) : '';
+            document.getElementById('rev_allow').value = tal ? (tal * 60 * N).toExponential(4) : '';
             document.getElementById('power_loss_display').textContent = H_f.toFixed(6);
 
             // Auto-save session
@@ -1208,7 +1248,7 @@
 
             // Re-render MathJax
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise().catch((err) => console.log(err));
+                safeTypeset().catch((err) => console.log(err));
             }
         }
 
@@ -1330,7 +1370,7 @@
 
             // Initial MathJax render
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+                safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
     </script>

@@ -1093,6 +1093,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Variable instance mapping for synchronization
         const varInstanceMap = {
             'H': ['H', 'H_eq'],
@@ -1600,7 +1603,7 @@
             event.target.classList.add('active');
 
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise().catch((err) => console.log(err));
+                safeTypeset().catch((err) => console.log(err));
             }
         }
 
@@ -1679,7 +1682,7 @@
             loadSession();
             updateProcedure();
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+                safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
     </script>

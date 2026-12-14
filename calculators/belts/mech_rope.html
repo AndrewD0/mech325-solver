@@ -1088,6 +1088,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         const userValues = new Set();
         const g = 32.2; // gravitational acceleration
         let crosshairsActive = false;
@@ -1241,7 +1244,7 @@
 
             // Shigley - Fatigue tension
             if (p_Su_ratio && S_u && d && D && !userValues.has('F_f')) {
-                const F_f = (p_Su_ratio * S_u * d * D) / 2;
+                const F_f = (p_Su_ratio * S_u * 1000 * d * D) / 2; // S_u in kpsi -> psi
                 setValue('F_f', F_f);
             }
 
@@ -1285,7 +1288,7 @@
             event.currentTarget.classList.add('active');
 
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                safeTypeset([activeTab]).catch((err) => console.log(err));
             }
         }
 
@@ -1425,7 +1428,7 @@
             initCrosshairs();
             loadSession();
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise();
+                safeTypeset();
             }
         });
     </script>

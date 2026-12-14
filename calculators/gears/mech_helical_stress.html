@@ -1252,7 +1252,7 @@
 
             <div class="equation-block">
                 <div class="equation-latex">
-                    $$s_c = C_p \sqrt{\frac{W_t K_o K_s K_m K_B K_v}{F D_P I}}$$
+                    $$s_c = C_p \sqrt{\frac{W_t K_o K_s K_m K_v}{F D_P I}}$$
                 </div>
                 <div class="equation-inputs">
                     <div class="var-input">
@@ -1501,7 +1501,7 @@
                 <h3>Contact Stress</h3>
                 <div class="equation-block">
                     <div class="equation-latex">
-                        $$s_c = C_p \sqrt{\frac{W_t K_o K_s K_m K_B K_v}{F D_P I}}$$
+                        $$s_c = C_p \sqrt{\frac{W_t K_o K_s K_m K_v}{F D_P I}}$$
                         <p style="font-size: 14px; color: #555; margin-top: 5px;">Contact Stress - uses helical I factor</p>
                     </div>
                 </div>
@@ -1739,6 +1739,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         let userValues = new Set();
         let crosshairsActive = false;
         let crosshairsFeatureEnabled = false;
@@ -1755,7 +1758,7 @@
             event.target.classList.add('active');
 
             if (window.MathJax) {
-                MathJax.typesetPromise();
+                safeTypeset();
             }
         }
 
@@ -2137,8 +2140,8 @@
             const Cp = getValue('Cp');
             const I = getValue('I');
 
-            if (Cp && Wt && Ko && Ks && Km && KB && Kv && F && DP && I && !userValues.has('sc')) {
-                const numerator = Wt * Ko * Ks * Km * KB * Kv;
+            if (Cp && Wt && Ko && Ks && Km && Kv && F && DP && I && !userValues.has('sc')) {
+                const numerator = Wt * Ko * Ks * Km * Kv; // Mott 9-?: K_B is a bending-only factor
                 const denominator = F * DP * I;
                 const sc = Cp * Math.sqrt(numerator / denominator);
                 setValue('sc', sc);
@@ -2334,7 +2337,7 @@
             initCrosshairs();
             loadSession();
             if (window.MathJax) {
-                MathJax.typesetPromise();
+                safeTypeset();
             }
         });
     </script>

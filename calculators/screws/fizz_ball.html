@@ -516,6 +516,38 @@
             <!-- Equations Tab -->
             <div id="equations-tab" class="tab-content">
                 <div class="section">
+                    <h2>Step 5: Buckling Check (Thomson, slide 28)</h2>
+                    <div class="equation-latex">$$P_{cr} = \frac{1.405\times10^{7}\,F_c\,d_r^4}{L_s^2} \qquad d_{r,min} = \left(\frac{SF\cdot F\cdot L_s^2}{1.405\times10^{7}F_c}\right)^{1/4}$$</div>
+                    <div class="input-row">
+                        <label>End supports:</label>
+                        <select id="bs_end" onchange="calculate()">
+                            <option value="A">A: one end fixed, other free (F<sub>c</sub> 0.25, K<sub>s</sub> 0.36)</option>
+                            <option value="B">B: both ends supported (F<sub>c</sub> 1.00, K<sub>s</sub> 1.00)</option>
+                            <option value="C">C: one fixed, one supported (F<sub>c</sub> 2.00, K<sub>s</sub> 1.47)</option>
+                            <option value="D" selected>D: both ends fixed (F<sub>c</sub> 4.00, K<sub>s</sub> 2.23)</option>
+                        </select>
+                    </div>
+                    <div class="input-row"><label>Root (minor) diameter d<sub>r</sub>:</label><input type="number" id="bs_dr" step="any" oninput="calculate()"><span class="unit">in (from the screw's catalog page)</span></div>
+                    <div class="input-row"><label>Unsupported length L<sub>s</sub> (nut to load bearing):</label><input type="number" id="bs_L" step="any" oninput="calculate()"><span class="unit">in</span></div>
+                    <div class="input-row"><label>Safety factor SF (buckling):</label><input type="number" id="bs_SF" value="1" step="any" oninput="calculate()"><span class="unit">-</span></div>
+                    <div class="input-row"><label>Compressive load (blank = F from Step 3):</label><input type="number" id="bs_F" step="any" oninput="calculate()"><span class="unit">lb</span></div>
+                    <div class="input-row"><label>P<sub>cr</sub>:</label><input type="number" id="bs_Pcr" class="computed" readonly><span class="unit">lb</span></div>
+                    <div class="input-row"><label>Actual buckling SF = P<sub>cr</sub>/F:</label><input type="number" id="bs_nact" class="computed" readonly><span class="unit" id="bs_ok"></span></div>
+                    <div class="input-row"><label>Minimum root diameter for SF:</label><input type="number" id="bs_drmin" class="computed" readonly><span class="unit">in</span></div>
+                    <div class="info-box">Only valid if L<sub>s</sub>/d<sub>r</sub> &ge; 18.25. Or read the "Compression Load vs. Length" chart (slide 29).</div>
+                </div>
+
+                <div class="section">
+                    <h2>Step 6: Critical Speed (Mott 17-15, slide 32)</h2>
+                    <div class="equation-latex">$$n_c = \frac{4.76\times10^{6}\,d_r\,K_s}{SF\cdot L_s^2} \qquad n_{max} = 0.8\,n_c$$</div>
+                    <div class="input-row"><label>Safety factor SF (speed, usually 1):</label><input type="number" id="cs_SF" value="1" step="any" oninput="calculate()"><span class="unit">-</span></div>
+                    <div class="input-row"><label>Critical speed n<sub>c</sub>:</label><input type="number" id="cs_nc" class="computed" readonly><span class="unit">rpm</span></div>
+                    <div class="input-row"><label>Max operating speed 0.8 n<sub>c</sub>:</label><input type="number" id="cs_nmax" class="computed" readonly><span class="unit" id="cs_ok">rpm</span></div>
+                    <div class="input-row"><label>Minimum d<sub>r</sub> so n &le; 0.8 n<sub>c</sub> (uses n from Step 4):</label><input type="number" id="cs_drmin" class="computed" readonly><span class="unit">in</span></div>
+                    <div class="info-box">Uses the same end supports, d<sub>r</sub> and L<sub>s</sub> as Step 5. Or read the "Acceptable Speed vs. Length" chart (slide 33), which already plots 0.8n<sub>c</sub>.</div>
+                </div>
+
+                <div class="section">
                     <h2>General Equations for Ball Screws</h2>
 
                     <h3>1. Travel Life</h3>
@@ -604,6 +636,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Variable instance mapping for synchronization
         const varInstanceMap = {
             'distance_per_cycle': ['distance_per_cycle', 'distance_per_cycle_eq'],
@@ -697,6 +732,28 @@
             setValue('n', n);
             setValue('n_eq', n);
 
+            // Step 5/6: buckling and critical speed
+            {
+                const end = document.getElementById('bs_end').value;
+                const Fc = {A: 0.25, B: 1.0, C: 2.0, D: 4.0}[end], Ks = {A: 0.36, B: 1.0, C: 1.47, D: 2.23}[end];
+                const dr = parseFloat(document.getElementById('bs_dr').value) || 0;
+                const Ls = parseFloat(document.getElementById('bs_L').value) || 0;
+                const SFb = parseFloat(document.getElementById('bs_SF').value) || 1;
+                const Fb = parseFloat(document.getElementById('bs_F').value) || F || 0;
+                const out = (id, v, dp) => { document.getElementById(id).value = (v && isFinite(v)) ? v.toFixed(dp) : ''; };
+                const Pcr = (dr && Ls) ? 1.405e7 * Fc * Math.pow(dr, 4) / (Ls * Ls) : 0;
+                out('bs_Pcr', Pcr, 0);
+                const nact = (Pcr && Fb) ? Pcr / Fb : 0;
+                out('bs_nact', nact, 3);
+                document.getElementById('bs_ok').textContent = nact ? (nact >= SFb ? 'OK (≥ SF)' : 'too low') + (dr && Ls / dr < 18.25 ? ', L/d < 18.25: formula not valid' : '') : '';
+                out('bs_drmin', (Fb && Ls) ? Math.pow(SFb * Fb * Ls * Ls / (1.405e7 * Fc), 0.25) : 0, 4);
+                const SFc = parseFloat(document.getElementById('cs_SF').value) || 1;
+                const nc = (dr && Ls) ? 4.76e6 * dr * Ks / (SFc * Ls * Ls) : 0;
+                out('cs_nc', nc, 1);
+                out('cs_nmax', 0.8 * nc, 1);
+                document.getElementById('cs_ok').textContent = nc && n ? 'rpm, operating n = ' + n.toFixed(1) + (n <= 0.8 * nc ? ' OK' : ' too fast') : 'rpm';
+                out('cs_drmin', (n && Ls) ? n * SFc * Ls * Ls / (0.8 * 4.76e6 * Ks) : 0, 4);
+            }
             // Step 4b: Calculate Required Power
             const P = (T_u * n) / 63000;
             if (!userValues.has('P')) {
@@ -729,7 +786,7 @@
             document.getElementById(tabName + '-tab').classList.add('active');
             event.target.classList.add('active');
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise().catch((err) => console.log(err));
+                safeTypeset().catch((err) => console.log(err));
             }
         }
 
@@ -846,7 +903,7 @@
 
             // Initial MathJax render
             if (window.MathJax) {
-                MathJax.typesetPromise().catch((err) => console.log('MathJax error:', err));
+                safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
     </script>

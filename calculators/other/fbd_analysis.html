@@ -477,6 +477,11 @@
 
             <div class="legend">
                 <div class="legend-title">Legend</div>
+                <div style="font-size:12px;color:#555;margin:4px 0 8px;line-height:1.4">
+                    Signs: forces + along +x/+y/+z. Applied moments use the right-hand rule (+M<sub>z</sub> = CCW looking down +z).
+                    Moment diagrams: M = &int;V dx, so a beam loaded downward between two supports shows a positive (sagging) moment.
+                    For a helical or bevel gear, enter the axial force's couple W<sub>a</sub>&middot;r as an applied moment at the gear.
+                </div>
                 <div class="legend-item">
                     <div class="legend-color" style="background: #fff3cd; border: 2px solid #ffc107;"></div>
                     <span>Unknown (checkbox checked)</span>
@@ -847,10 +852,10 @@
                         // Actually for a beam along x: Fx creates no moment, Fy creates Mz, Fz creates My
                     } else if (unk.component === 'Fy') {
                         A[1][col] = 1; // Sum Fy
-                        A[5][col] = -(x - refX); // Sum Mz (moment arm is x position, negative for CCW positive convention)
+                        A[5][col] = (x - refX); // Sum Mz: (x i) x (Fy j) = +x*Fy k (right-hand rule, CCW +)
                     } else if (unk.component === 'Fz') {
                         A[2][col] = 1; // Sum Fz
-                        A[4][col] = (x - refX); // Sum My (Fz creates moment about y)
+                        A[4][col] = -(x - refX); // Sum My: (x i) x (Fz k) = -x*Fz j
                     }
                 } else if (unk.type === 'moment') {
                     if (unk.component === 'Mx') {
@@ -875,10 +880,10 @@
                             b[0] -= val;
                         } else if (f === 'Fy') {
                             b[1] -= val;
-                            b[5] -= val * (-(x - refX));
+                            b[5] -= val * (x - refX);
                         } else if (f === 'Fz') {
                             b[2] -= val;
-                            b[4] -= val * (x - refX);
+                            b[4] -= val * (-(x - refX));
                         }
                     }
                 });
@@ -1080,8 +1085,11 @@
                 sortedPoints.forEach(point => {
                     if (point.x > prevX && point.x <= x + 0.0001) {
                         Mx += parseFloat(point.moments.Mx) || 0;
+                        // Bending diagrams are M = integral of V (beam convention, positive = sagging when
+                        // the load is in -y / -z). A CCW applied couple (+Mz) makes the Mz diagram drop;
+                        // a +My couple makes the My diagram rise (both follow from equilibrium at the free end).
                         My += parseFloat(point.moments.My) || 0;
-                        Mz += parseFloat(point.moments.Mz) || 0;
+                        Mz -= parseFloat(point.moments.Mz) || 0;
                     }
                 });
 
@@ -1094,7 +1102,7 @@
                     const Vy = shearData.Vy[i].v;
                     const Vz = shearData.Vz[i].v;
                     My += Vz * dx;
-                    Mz -= Vy * dx;
+                    Mz += Vy * dx;
                 }
 
                 prevX = x;
@@ -1123,7 +1131,6 @@
         function drawFBD() {
             const padding = 60;
             const w = canvas.width - 2 * padding;
-            const h = canvas.height - 2 * padding;
 
             if (points.length === 0) {
                 ctx.fillStyle = '#666';
@@ -1133,98 +1140,104 @@
                 return;
             }
 
-            // Find x range
             const xVals = points.map(p => p.x);
-            let xMin = Math.min(...xVals);
-            let xMax = Math.max(...xVals);
-            if (xMax === xMin) {
-                xMin -= 1;
-                xMax += 1;
-            }
+            let xMin = Math.min(...xVals), xMax = Math.max(...xVals);
+            if (xMax === xMin) { xMin -= 1; xMax += 1; }
             const xRange = xMax - xMin;
-
-            // Transform functions
             const toCanvasX = x => padding + ((x - xMin) / xRange) * w;
-            const beamY = canvas.height / 2;
 
-            // Draw beam
-            ctx.strokeStyle = '#2c3e50';
-            ctx.lineWidth = 8;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(toCanvasX(xMin), beamY);
-            ctx.lineTo(toCanvasX(xMax), beamY);
-            ctx.stroke();
+            // Two views of the same shaft: vertical plane (x-y) on top, horizontal plane (x-z) below
+            const usesZ = points.some(p => (parseFloat(p.forces.Fz) || 0) !== 0 || p.isUnknown.Fz || (parseFloat(p.moments.My) || 0) !== 0 || p.isUnknown.My);
+            const views = usesZ
+                ? [{ y: canvas.height * 0.30, F: 'Fy', M: 'Mz', title: 'x-y plane (Fy, Mz)' },
+                   { y: canvas.height * 0.74, F: 'Fz', M: 'My', title: 'x-z plane (Fz, My)' }]
+                : [{ y: canvas.height / 2, F: 'Fy', M: 'Mz', title: 'x-y plane (Fy, Mz)' }];
+            const arrowLen = usesZ ? 45 : 60;
 
-            // Draw x-axis labels
-            ctx.fillStyle = '#666';
-            ctx.font = '12px Segoe UI';
-            ctx.textAlign = 'center';
-            for (let i = 0; i <= 5; i++) {
-                const x = xMin + (xRange * i / 5);
-                const cx = toCanvasX(x);
-                ctx.fillText(x.toFixed(1), cx, canvas.height - 20);
-            }
+            views.forEach((view, vi) => {
+                const beamY = view.y;
+                ctx.fillStyle = '#2c3e50';
+                ctx.font = 'bold 13px Segoe UI';
+                ctx.textAlign = 'left';
+                ctx.fillText(view.title, 12, beamY - (usesZ ? 80 : 120));
 
-            // Draw points and forces
-            points.forEach(point => {
-                const cx = toCanvasX(point.x);
-
-                // Draw point marker
-                ctx.fillStyle = '#3498db';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 8;
+                ctx.lineCap = 'round';
                 ctx.beginPath();
-                ctx.arc(cx, beamY, 8, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.moveTo(toCanvasX(xMin), beamY);
+                ctx.lineTo(toCanvasX(xMax), beamY);
+                ctx.stroke();
 
-                // Draw support symbol if has unknowns
-                const hasUnknowns = Object.values(point.isUnknown).some(v => v);
-                if (hasUnknowns) {
-                    drawSupport(cx, beamY, point);
-                }
+                points.forEach(point => {
+                    const cx = toCanvasX(point.x);
+                    ctx.fillStyle = '#3498db';
+                    ctx.beginPath();
+                    ctx.arc(cx, beamY, 7, 0, Math.PI * 2);
+                    ctx.fill();
 
-                // Draw force arrows
-                const Fy = parseFloat(point.forces.Fy) || 0;
-                const Fz = parseFloat(point.forces.Fz) || 0;
-                const Fx = parseFloat(point.forces.Fx) || 0;
-
-                if (Math.abs(Fy) > 0.001 || point.isUnknown.Fy) {
-                    const color = point.isComputed.Fy ? '#28a745' : (point.isUnknown.Fy ? '#ffc107' : '#dc3545');
-                    drawArrow(cx, beamY, cx, beamY - Math.sign(Fy || 1) * 60, color);
-                    ctx.fillStyle = color;
-                    ctx.font = 'bold 11px Segoe UI';
+                    // position label under every point
+                    ctx.fillStyle = '#666';
+                    ctx.font = '11px Segoe UI';
                     ctx.textAlign = 'center';
-                    const label = point.isUnknown.Fy && !point.isComputed.Fy ? 'Fy=?' : `Fy=${Fy.toFixed(1)}`;
-                    ctx.fillText(label, cx, beamY - Math.sign(Fy || 1) * 70);
-                }
+                    ctx.fillText('x=' + (+point.x.toFixed(3)), cx, beamY + (usesZ ? 74 : 100));
 
-                if (Math.abs(Fx) > 0.001 || point.isUnknown.Fx) {
-                    const color = point.isComputed.Fx ? '#28a745' : (point.isUnknown.Fx ? '#ffc107' : '#dc3545');
-                    drawArrow(cx, beamY, cx + Math.sign(Fx || 1) * 50, beamY, color);
-                    ctx.fillStyle = color;
-                    ctx.font = 'bold 11px Segoe UI';
-                    ctx.textAlign = 'left';
-                    const label = point.isUnknown.Fx && !point.isComputed.Fx ? 'Fx=?' : `Fx=${Fx.toFixed(1)}`;
-                    ctx.fillText(label, cx + Math.sign(Fx || 1) * 55, beamY - 5);
-                }
+                    if (Object.values(point.isUnknown).some(v => v) || Object.values(point.isComputed).some(v => v)) {
+                        if (point.isUnknown[view.F] || point.isComputed[view.F] || point.isUnknown[view.M] || point.isComputed[view.M]) drawSupport(cx, beamY, point);
+                    }
 
-                // Draw moment symbols
-                const Mz = parseFloat(point.moments.Mz) || 0;
-                if (Math.abs(Mz) > 0.001 || point.isUnknown.Mz) {
-                    const color = point.isComputed.Mz ? '#28a745' : (point.isUnknown.Mz ? '#ffc107' : '#6f42c1');
-                    drawMomentArc(cx, beamY + 30, Mz >= 0 ? 1 : -1, color);
-                    ctx.fillStyle = color;
-                    ctx.font = 'bold 11px Segoe UI';
-                    ctx.textAlign = 'center';
-                    const label = point.isUnknown.Mz && !point.isComputed.Mz ? 'Mz=?' : `Mz=${Mz.toFixed(1)}`;
-                    ctx.fillText(label, cx, beamY + 60);
-                }
+                    const F = parseFloat(point.forces[view.F]) || 0;
+                    if (Math.abs(F) > 0.001 || point.isUnknown[view.F]) {
+                        const color = point.isComputed[view.F] ? '#28a745' : (point.isUnknown[view.F] ? '#ffc107' : '#dc3545');
+                        drawArrow(cx, beamY, cx, beamY - Math.sign(F || 1) * arrowLen, color);
+                        ctx.fillStyle = color;
+                        ctx.font = 'bold 11px Segoe UI';
+                        ctx.textAlign = 'center';
+                        const label = point.isUnknown[view.F] && !point.isComputed[view.F] ? view.F + '=?' : `${view.F}=${+F.toFixed(2)}`;
+                        ctx.fillText(label, cx, beamY - Math.sign(F || 1) * (arrowLen + 10));
+                    }
+
+                    const Fx = parseFloat(point.forces.Fx) || 0;
+                    if (vi === 0 && (Math.abs(Fx) > 0.001 || point.isUnknown.Fx)) {
+                        const color = point.isComputed.Fx ? '#28a745' : (point.isUnknown.Fx ? '#ffc107' : '#dc3545');
+                        drawArrow(cx, beamY, cx + Math.sign(Fx || 1) * 45, beamY, color);
+                        ctx.fillStyle = color;
+                        ctx.font = 'bold 11px Segoe UI';
+                        ctx.textAlign = Fx >= 0 ? 'left' : 'right';
+                        const label = point.isUnknown.Fx && !point.isComputed.Fx ? 'Fx=?' : `Fx=${+Fx.toFixed(2)}`;
+                        ctx.textAlign = 'center'; ctx.fillText(label, cx + Math.sign(Fx || 1) * 30, beamY - 10);
+                    }
+
+                    const M = parseFloat(point.moments[view.M]) || 0;
+                    if (Math.abs(M) > 0.001 || point.isUnknown[view.M]) {
+                        const color = point.isComputed[view.M] ? '#28a745' : (point.isUnknown[view.M] ? '#ffc107' : '#6f42c1');
+                        drawMomentArc(cx + 30, beamY - 22, M >= 0 ? 1 : -1, color);
+                        ctx.fillStyle = color;
+                        ctx.font = 'bold 11px Segoe UI';
+                        ctx.textAlign = 'left';
+                        const label = point.isUnknown[view.M] && !point.isComputed[view.M] ? view.M + '=?' : `${view.M}=${+M.toFixed(2)}`;
+                        ctx.fillText(label, cx + 46, beamY - 30);
+                    }
+
+                    // Torque about the shaft axis, shown on the top view only
+                    const T = parseFloat(point.moments.Mx) || 0;
+                    if (vi === 0 && (Math.abs(T) > 0.001 || point.isUnknown.Mx)) {
+                        const color = point.isComputed.Mx ? '#28a745' : (point.isUnknown.Mx ? '#ffc107' : '#e67e22');
+                        ctx.strokeStyle = color; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.ellipse(cx, beamY, 6, 16, 0, Math.PI * 0.15, Math.PI * 1.85); ctx.stroke();
+                        ctx.fillStyle = color;
+                        ctx.font = 'bold 11px Segoe UI';
+                        ctx.textAlign = 'left';
+                        const label = point.isUnknown.Mx && !point.isComputed.Mx ? 'T=?' : `T=${+T.toFixed(2)}`;
+                        ctx.fillText(label, cx + 10, beamY + 20);
+                    }
+                });
             });
 
-            // Title
             ctx.fillStyle = '#2c3e50';
             ctx.font = 'bold 16px Segoe UI';
             ctx.textAlign = 'center';
-            ctx.fillText('Free Body Diagram (X-Y Plane)', canvas.width / 2, 30);
+            ctx.fillText('Free Body Diagram', canvas.width / 2, 26);
         }
 
         function drawSupport(x, y, point) {

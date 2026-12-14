@@ -624,564 +624,49 @@
 
             <div class="divider"></div>
 
-            <!-- Step 4: Face Width (SPECIAL - RANGE) -->
-            <h3>Step 4: Determine Face Width Range</h3>
-
-            <div class="info-box">
-                ⚠️ <strong>Face width (F) is a recommended range, not a single value.</strong><br>
-                F should satisfy: <strong>F<sub>nom</sub> ≤ F ≤ F<sub>max</sub></strong>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$F_{nom} = \frac{A_O}{3}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>F<sub>nom</sub> =</label>
-                        <input type="number" id="Fnom" step="0.0001" oninput="markAsUser('Fnom'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>A<sub>O</sub> =</label>
-                        <input type="number" id="AO_eq4a" step="0.0001" oninput="syncInput('AO', 'AO_eq4a'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/ 3</span>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$F_{max} = \frac{10}{P_d}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>F<sub>max</sub> =</label>
-                        <input type="number" id="Fmax" step="0.0001" oninput="markAsUser('Fmax'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>= 10 /</span>
-                    <div class="var-input">
-                        <label>P<sub>d</sub> =</label>
-                        <input type="number" id="Pd_eq4" step="0.0001" oninput="syncInput('Pd', 'Pd_eq4'); calculate()">
-                        <span class="unit">teeth/in</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$F_{nom} \leq F \leq F_{max}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>F =</label>
-                        <input type="number" id="F" step="0.0001" oninput="markAsUser('F'); validateFaceWidth(); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span class="hint">(Choose F within recommended range)</span>
-                </div>
-            </div>
-
-            <div class="warning-box" id="F-warning"></div>
-
+            <!-- Steps 4-10: Mott Table 8-8 (matches bevel_design_spec.pdf) -->
+            <h3>Step 4: Face Width</h3>
+                <div class="equation-block"><div class="equation-latex">$$F_{nom} = 0.3A_O \qquad F_{max} = \min\left(\frac{A_O}{3},\ \frac{10}{P_d}\right) \qquad F_{nom} \le F \le F_{max}$$</div></div>
+                <div class="input-row"><label>F<sub>nom</sub> = 0.3A<sub>O</sub>:</label><input type="number" id="Fnom" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>F<sub>max</sub> = A<sub>O</sub>/3:</label><input type="number" id="Fmax2" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>F<sub>max</sub> = 10/P<sub>d</sub>:</label><input type="number" id="Fmax" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>Face width F (chosen):</label><input type="number" id="F" step="any" oninput="markAsUser('F'); calculate()"><span class="unit">in</span></div>
+                <div class="warning" id="F-warning" style="display:none;"></div>
             <div class="divider"></div>
-
-            <!-- Step 5: Mean Cone Distance -->
-            <h3>Step 5: Calculate Mean Cone Distance</h3>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$A_m = A_O - \frac{F}{2}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>A<sub>m</sub> =</label>
-                        <input type="number" id="Am" step="0.0001" oninput="markAsUser('Am'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>A<sub>O</sub> =</label>
-                        <input type="number" id="AO_eq5" step="0.0001" oninput="syncInput('AO', 'AO_eq5'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>- (</span>
-                    <div class="var-input">
-                        <label>F =</label>
-                        <input type="number" id="F_eq5" step="0.0001" oninput="syncInput('F', 'F_eq5'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/ 2)</span>
-                </div>
-            </div>
-
+            <h3>Step 5: Mean Cone Distance and Mean Circular Pitch</h3>
+                <div class="equation-block"><div class="equation-latex">$$A_m = A_O - 0.5F \qquad p_m = \frac{\pi}{P_d}\cdot\frac{A_m}{A_O}$$</div></div>
+                <div class="input-row"><label>A<sub>m</sub>:</label><input type="number" id="Am" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>A<sub>m</sub>/A<sub>O</sub>:</label><input type="number" id="AmAO" class="computed" readonly><span class="unit">-</span></div>
+                <div class="input-row"><label>p<sub>m</sub>:</label><input type="number" id="pm" class="computed" readonly><span class="unit">in</span></div>
             <div class="divider"></div>
-
-            <!-- Step 6: Mean Circular Pitch -->
-            <h3>Step 6: Calculate Mean Circular Pitch</h3>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$p_m = \frac{\pi A_m}{0.5 N_G}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>p<sub>m</sub> =</label>
-                        <input type="number" id="pm" step="0.0001" oninput="markAsUser('pm'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>= (π ×</span>
-                    <div class="var-input">
-                        <label>A<sub>m</sub> =</label>
-                        <input type="number" id="Am_eq6" step="0.0001" oninput="syncInput('Am', 'Am_eq6'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>) / (0.5 ×</span>
-                    <div class="var-input">
-                        <label>N<sub>G</sub> =</label>
-                        <input type="number" id="NG_eq6" step="1" oninput="syncInput('NG', 'NG_eq6'); calculate()">
-                    </div>
-                    <span>)</span>
-                </div>
-            </div>
-
+            <h3>Step 6: Mean Working Depth, Clearance, Mean Whole Depth</h3>
+                <div class="equation-block"><div class="equation-latex">$$h = \frac{2.00}{P_d}\cdot\frac{A_m}{A_O} \qquad c = 0.125h \qquad h_m = h + c$$</div></div>
+                <div class="input-row"><label>h:</label><input type="number" id="h" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>c:</label><input type="number" id="c" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>h<sub>m</sub>:</label><input type="number" id="hm" class="computed" readonly><span class="unit">in</span></div>
             <div class="divider"></div>
-
-            <!-- Step 7: Whole Depth and Clearance -->
-            <h3>Step 7: Calculate Whole Depth and Clearance</h3>
-            <div id="pitch-type-indicator"></div>
-
-            <div class="equation-block">
-                <div class="equation-latex" id="h-equation-latex">
-                    $$h = \frac{2.188}{P_d}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>h =</label>
-                        <input type="number" id="h" step="0.0001" oninput="markAsUser('h'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span id="h-formula-text">= 2.188 /</span>
-                    <div class="var-input">
-                        <label>P<sub>d</sub> =</label>
-                        <input type="number" id="Pd_eq7" step="0.0001" oninput="syncInput('Pd', 'Pd_eq7'); calculate()">
-                        <span class="unit">teeth/in</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex" id="c-equation-latex">
-                    $$c = \frac{0.188}{P_d}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>c =</label>
-                        <input type="number" id="c" step="0.0001" oninput="markAsUser('c'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span id="c-formula-text">= 0.188 /</span>
-                    <div class="var-input">
-                        <label>P<sub>d</sub> =</label>
-                        <input type="number" id="Pd_eq7b" step="0.0001" oninput="syncInput('Pd', 'Pd_eq7b'); calculate()">
-                        <span class="unit">teeth/in</span>
-                    </div>
-                </div>
-            </div>
-
+            <h3>Step 7: Mean Addendums and Dedendums</h3>
+                <div class="equation-block"><div class="equation-latex">$$c_1 = 0.210 + \frac{0.290}{m_G^2} \quad a_G = c_1 h \quad a_P = h - a_G \quad b_G = h_m - a_G \quad b_P = h_m - a_P$$</div></div>
+                <div class="input-row"><label>c<sub>1</sub>:</label><input type="number" id="c1" class="computed" readonly><span class="unit">-</span></div>
+                <div class="input-row"><label>a<sub>G</sub>:</label><input type="number" id="aG" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>a<sub>P</sub>:</label><input type="number" id="aP" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>b<sub>G</sub>:</label><input type="number" id="bG" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>b<sub>P</sub>:</label><input type="number" id="bP" class="computed" readonly><span class="unit">in</span></div>
             <div class="divider"></div>
-
-            <!-- Step 8: Mean Addendum and Dedendum -->
-            <h3>Step 8: Calculate Mean Addendum and Dedendum</h3>
-
-            <div class="equation-block">
-                <div class="equation-latex" id="hm-equation-latex">
-                    $$h_m = h \cos(\Gamma) - \frac{c}{2}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>h<sub>m</sub> =</label>
-                        <input type="number" id="hm" step="0.0001" oninput="markAsUser('hm'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>h =</label>
-                        <input type="number" id="h_eq8" step="0.0001" oninput="syncInput('h', 'h_eq8'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>× cos(</span>
-                    <div class="var-input">
-                        <label>Γ =</label>
-                        <input type="number" id="Gamma_eq8" step="0.0001" oninput="syncInput('Gamma', 'Gamma_eq8'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span id="hm-formula-text">) - (</span>
-                    <div class="var-input">
-                        <label>c =</label>
-                        <input type="number" id="c_eq8" step="0.0001" oninput="syncInput('c', 'c_eq8'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span id="hm-formula-text2">/ 2)</span>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex" id="c1-equation-latex">
-                    $$c_1 = \frac{c}{2}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>c<sub>1</sub> =</label>
-                        <input type="number" id="c1" step="0.0001" oninput="markAsUser('c1'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span id="c1-formula-text">=</span>
-                    <div class="var-input">
-                        <label>c =</label>
-                        <input type="number" id="c_eq8b" step="0.0001" oninput="syncInput('c', 'c_eq8b'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span id="c1-formula-text2">/ 2</span>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$a_m = \frac{h_m}{2}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>a<sub>m</sub> =</label>
-                        <input type="number" id="am" step="0.0001" oninput="markAsUser('am'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>h<sub>m</sub> =</label>
-                        <input type="number" id="hm_eq8c" step="0.0001" oninput="syncInput('hm', 'hm_eq8c'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/ 2</span>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$b_m = h_m - a_m$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>b<sub>m</sub> =</label>
-                        <input type="number" id="bm" step="0.0001" oninput="markAsUser('bm'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>h<sub>m</sub> =</label>
-                        <input type="number" id="hm_eq8d" step="0.0001" oninput="syncInput('hm', 'hm_eq8d'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>-</span>
-                    <div class="var-input">
-                        <label>a<sub>m</sub> =</label>
-                        <input type="number" id="am_eq8d" step="0.0001" oninput="syncInput('am', 'am_eq8d'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                </div>
-            </div>
-
+            <h3>Step 8: Dedendum Angles</h3>
+                <div class="equation-block"><div class="equation-latex">$$\delta_G = \tan^{-1}\frac{b_G}{A_m} \qquad \delta_P = \tan^{-1}\frac{b_P}{A_m}$$</div></div>
+                <div class="input-row"><label>&delta;<sub>G</sub>:</label><input type="number" id="deltaG" class="computed" readonly><span class="unit">deg</span></div>
+                <div class="input-row"><label>&delta;<sub>P</sub>:</label><input type="number" id="deltaP" class="computed" readonly><span class="unit">deg</span></div>
             <div class="divider"></div>
-
-            <!-- Step 9: Addendum and Dedendum Angles -->
-            <h3>Step 9: Calculate Addendum and Dedendum Angles</h3>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$a_G = \frac{a_m}{A_O}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>a<sub>G</sub> =</label>
-                        <input type="number" id="aG" step="0.0001" oninput="markAsUser('aG'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>a<sub>m</sub> =</label>
-                        <input type="number" id="am_eq9a" step="0.0001" oninput="syncInput('am', 'am_eq9a'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/</span>
-                    <div class="var-input">
-                        <label>A<sub>O</sub> =</label>
-                        <input type="number" id="AO_eq9a" step="0.0001" oninput="syncInput('AO', 'AO_eq9a'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$a_P = \frac{a_m}{A_O}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>a<sub>P</sub> =</label>
-                        <input type="number" id="aP" step="0.0001" oninput="markAsUser('aP'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>a<sub>m</sub> =</label>
-                        <input type="number" id="am_eq9b" step="0.0001" oninput="syncInput('am', 'am_eq9b'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/</span>
-                    <div class="var-input">
-                        <label>A<sub>O</sub> =</label>
-                        <input type="number" id="AO_eq9b" step="0.0001" oninput="syncInput('AO', 'AO_eq9b'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$b_G = \frac{b_m}{A_O}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>b<sub>G</sub> =</label>
-                        <input type="number" id="bG" step="0.0001" oninput="markAsUser('bG'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>b<sub>m</sub> =</label>
-                        <input type="number" id="bm_eq9c" step="0.0001" oninput="syncInput('bm', 'bm_eq9c'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/</span>
-                    <div class="var-input">
-                        <label>A<sub>O</sub> =</label>
-                        <input type="number" id="AO_eq9c" step="0.0001" oninput="syncInput('AO', 'AO_eq9c'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$b_P = \frac{b_m}{A_O}$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>b<sub>P</sub> =</label>
-                        <input type="number" id="bP" step="0.0001" oninput="markAsUser('bP'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>b<sub>m</sub> =</label>
-                        <input type="number" id="bm_eq9d" step="0.0001" oninput="syncInput('bm', 'bm_eq9d'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/</span>
-                    <div class="var-input">
-                        <label>A<sub>O</sub> =</label>
-                        <input type="number" id="AO_eq9d" step="0.0001" oninput="syncInput('AO', 'AO_eq9d'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                </div>
-            </div>
-
+            <h3>Step 9: Outer Addendums</h3>
+                <div class="equation-block"><div class="equation-latex">$$a_{OG} = a_G + 0.5F\tan\delta_P \qquad a_{OP} = a_P + 0.5F\tan\delta_G$$</div></div>
+                <div class="input-row"><label>a<sub>OG</sub>:</label><input type="number" id="aOG" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>a<sub>OP</sub>:</label><input type="number" id="aOP" class="computed" readonly><span class="unit">in</span></div>
             <div class="divider"></div>
-
-            <!-- Step 10: Face Angles and Outside Diameters -->
-            <h3>Step 10: Calculate Face Angles and Outside Diameters</h3>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$\delta_G = \Gamma + a_G$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>δ<sub>G</sub> =</label>
-                        <input type="number" id="deltaG" step="0.0001" oninput="markAsUser('deltaG'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>Γ =</label>
-                        <input type="number" id="Gamma_eq10a" step="0.0001" oninput="syncInput('Gamma', 'Gamma_eq10a'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span>+</span>
-                    <div class="var-input">
-                        <label>a<sub>G</sub> =</label>
-                        <input type="number" id="aG_eq10a" step="0.0001" oninput="syncInput('aG', 'aG_eq10a'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$\delta_P = \gamma + a_P$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>δ<sub>P</sub> =</label>
-                        <input type="number" id="deltaP" step="0.0001" oninput="markAsUser('deltaP'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>γ =</label>
-                        <input type="number" id="gamma_eq10b" step="0.0001" oninput="syncInput('gamma', 'gamma_eq10b'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span>+</span>
-                    <div class="var-input">
-                        <label>a<sub>P</sub> =</label>
-                        <input type="number" id="aP_eq10b" step="0.0001" oninput="syncInput('aP', 'aP_eq10b'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$a_{OG} = a_m + \frac{F}{2} \sin(\delta_G)$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>a<sub>OG</sub> =</label>
-                        <input type="number" id="aOG" step="0.0001" oninput="markAsUser('aOG'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>a<sub>m</sub> =</label>
-                        <input type="number" id="am_eq10c" step="0.0001" oninput="syncInput('am', 'am_eq10c'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>+ (</span>
-                    <div class="var-input">
-                        <label>F =</label>
-                        <input type="number" id="F_eq10c" step="0.0001" oninput="syncInput('F', 'F_eq10c'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/ 2) × sin(</span>
-                    <div class="var-input">
-                        <label>δ<sub>G</sub> =</label>
-                        <input type="number" id="deltaG_eq10c" step="0.0001" oninput="syncInput('deltaG', 'deltaG_eq10c'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span>)</span>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$a_{OP} = a_m + \frac{F}{2} \sin(\delta_P)$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>a<sub>OP</sub> =</label>
-                        <input type="number" id="aOP" step="0.0001" oninput="markAsUser('aOP'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>a<sub>m</sub> =</label>
-                        <input type="number" id="am_eq10d" step="0.0001" oninput="syncInput('am', 'am_eq10d'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>+ (</span>
-                    <div class="var-input">
-                        <label>F =</label>
-                        <input type="number" id="F_eq10d" step="0.0001" oninput="syncInput('F', 'F_eq10d'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>/ 2) × sin(</span>
-                    <div class="var-input">
-                        <label>δ<sub>P</sub> =</label>
-                        <input type="number" id="deltaP_eq10d" step="0.0001" oninput="syncInput('deltaP', 'deltaP_eq10d'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span>)</span>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$D_O = D + 2 a_{OG} \cos(\Gamma)$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>D<sub>O</sub> =</label>
-                        <input type="number" id="DO" step="0.0001" oninput="markAsUser('DO'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>D =</label>
-                        <input type="number" id="D_eq10e" step="0.0001" oninput="syncInput('D', 'D_eq10e'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>+ 2 ×</span>
-                    <div class="var-input">
-                        <label>a<sub>OG</sub> =</label>
-                        <input type="number" id="aOG_eq10e" step="0.0001" oninput="syncInput('aOG', 'aOG_eq10e'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>× cos(</span>
-                    <div class="var-input">
-                        <label>Γ =</label>
-                        <input type="number" id="Gamma_eq10e" step="0.0001" oninput="syncInput('Gamma', 'Gamma_eq10e'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span>)</span>
-                </div>
-            </div>
-
-            <div class="equation-block">
-                <div class="equation-latex">
-                    $$d_O = d + 2 a_{OP} \cos(\gamma)$$
-                </div>
-                <div class="equation-inputs">
-                    <div class="var-input">
-                        <label>d<sub>O</sub> =</label>
-                        <input type="number" id="dO" step="0.0001" oninput="markAsUser('dO'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>=</span>
-                    <div class="var-input">
-                        <label>d =</label>
-                        <input type="number" id="d_eq10f" step="0.0001" oninput="syncInput('d', 'd_eq10f'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>+ 2 ×</span>
-                    <div class="var-input">
-                        <label>a<sub>OP</sub> =</label>
-                        <input type="number" id="aOP_eq10f" step="0.0001" oninput="syncInput('aOP', 'aOP_eq10f'); calculate()">
-                        <span class="unit">in</span>
-                    </div>
-                    <span>× cos(</span>
-                    <div class="var-input">
-                        <label>γ =</label>
-                        <input type="number" id="gamma_eq10f" step="0.0001" oninput="syncInput('gamma', 'gamma_eq10f'); calculate()">
-                        <span class="unit">deg</span>
-                    </div>
-                    <span>)</span>
-                </div>
-            </div>
-
+            <h3>Step 10: Outside Diameters</h3>
+                <div class="equation-block"><div class="equation-latex">$$D_O = D + 2a_{OG}\cos\Gamma \qquad d_O = d + 2a_{OP}\cos\gamma$$</div></div>
+                <div class="input-row"><label>D<sub>O</sub> (gear):</label><input type="number" id="DO" class="computed" readonly><span class="unit">in</span></div>
+                <div class="input-row"><label>d<sub>O</sub> (pinion):</label><input type="number" id="dO" class="computed" readonly><span class="unit">in</span></div>
             <div class="divider"></div>
 
             <div class="success">✅ You're done!</div>
@@ -1192,505 +677,12 @@
         <!-- General Equations Tab -->
         <div id="equations-tab" class="tab-content">
             <div class="section">
-                <h2>Bevel Gear Geometry - General Equations</h2>
-
-                <h3>Basic Geometry</h3>
-                <div class="equation-block">
-                    <div class="equation-latex">$m_G = \frac{N_G}{N_P}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>m<sub>G</sub></label>
-                            <input type="number" id="mG_genEq1" step="any" oninput="syncAllInstances('mG_genEq1'); markAsUser('mG_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>G</sub></label>
-                            <input type="number" id="NG_genEq1" step="any" oninput="syncAllInstances('NG_genEq1'); markAsUser('NG_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>P</sub></label>
-                            <input type="number" id="NP_genEq1" step="any" oninput="syncAllInstances('NP_genEq1'); markAsUser('NP_genEq1'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Gear Ratio</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$D = \frac{N_G}{P_d}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>D (in)</label>
-                            <input type="number" id="D_genEq1" step="any" oninput="syncAllInstances('D_genEq1'); markAsUser('D_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>G</sub></label>
-                            <input type="number" id="NG_genEq2" step="any" oninput="syncAllInstances('NG_genEq2'); markAsUser('NG_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>P<sub>d</sub></label>
-                            <input type="number" id="Pd_genEq1" step="any" oninput="syncAllInstances('Pd_genEq1'); markAsUser('Pd_genEq1'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Gear Pitch Diameter</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$d = \frac{N_P}{P_d}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>d (in)</label>
-                            <input type="number" id="d_genEq1" step="any" oninput="syncAllInstances('d_genEq1'); markAsUser('d_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>P</sub></label>
-                            <input type="number" id="NP_genEq2" step="any" oninput="syncAllInstances('NP_genEq2'); markAsUser('NP_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>P<sub>d</sub></label>
-                            <input type="number" id="Pd_genEq2" step="any" oninput="syncAllInstances('Pd_genEq2'); markAsUser('Pd_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Pinion Pitch Diameter</p>
-                </div>
-
-                <h3>Pitch Cone Angles</h3>
-                <div class="equation-block">
-                    <div class="equation-latex">$\gamma = \tan^{-1}\left(\frac{N_P}{N_G}\right)$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>γ (°)</label>
-                            <input type="number" id="gamma_genEq1" step="any" oninput="syncAllInstances('gamma_genEq1'); markAsUser('gamma_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>P</sub></label>
-                            <input type="number" id="NP_genEq3" step="any" oninput="syncAllInstances('NP_genEq3'); markAsUser('NP_genEq3'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>G</sub></label>
-                            <input type="number" id="NG_genEq3" step="any" oninput="syncAllInstances('NG_genEq3'); markAsUser('NG_genEq3'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Pinion Pitch Cone Angle</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$\Gamma = \tan^{-1}\left(\frac{N_G}{N_P}\right)$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>Γ (°)</label>
-                            <input type="number" id="Gamma_genEq1" step="any" oninput="syncAllInstances('Gamma_genEq1'); markAsUser('Gamma_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>G</sub></label>
-                            <input type="number" id="NG_genEq4" step="any" oninput="syncAllInstances('NG_genEq4'); markAsUser('NG_genEq4'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>P</sub></label>
-                            <input type="number" id="NP_genEq4" step="any" oninput="syncAllInstances('NP_genEq4'); markAsUser('NP_genEq4'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Gear Pitch Cone Angle</p>
-                </div>
-
-                <h3>Distances</h3>
-                <div class="equation-block">
-                    <div class="equation-latex">$A_O = \frac{0.5 D}{\sin(\Gamma)}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>A<sub>O</sub> (in)</label>
-                            <input type="number" id="AO_genEq1" step="any" oninput="syncAllInstances('AO_genEq1'); markAsUser('AO_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>D (in)</label>
-                            <input type="number" id="D_genEq2" step="any" oninput="syncAllInstances('D_genEq2'); markAsUser('D_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>Γ (°)</label>
-                            <input type="number" id="Gamma_genEq2" step="any" oninput="syncAllInstances('Gamma_genEq2'); markAsUser('Gamma_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Cone Distance</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$F_{nom} = \frac{A_O}{3}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>F<sub>nom</sub> (in)</label>
-                            <input type="number" id="Fnom_genEq1" step="any" oninput="syncAllInstances('Fnom_genEq1'); markAsUser('Fnom_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>A<sub>O</sub> (in)</label>
-                            <input type="number" id="AO_genEq2" step="any" oninput="syncAllInstances('AO_genEq2'); markAsUser('AO_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Nominal Face Width</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$F_{max} = \frac{10}{P_d}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>F<sub>max</sub> (in)</label>
-                            <input type="number" id="Fmax_genEq1" step="any" oninput="syncAllInstances('Fmax_genEq1'); markAsUser('Fmax_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>P<sub>d</sub></label>
-                            <input type="number" id="Pd_genEq3" step="any" oninput="syncAllInstances('Pd_genEq3'); markAsUser('Pd_genEq3'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Maximum Face Width</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$A_m = A_O - \frac{F}{2}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>A<sub>m</sub> (in)</label>
-                            <input type="number" id="Am_genEq1" step="any" oninput="syncAllInstances('Am_genEq1'); markAsUser('Am_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>A<sub>O</sub> (in)</label>
-                            <input type="number" id="AO_genEq3" step="any" oninput="syncAllInstances('AO_genEq3'); markAsUser('AO_genEq3'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>F (in)</label>
-                            <input type="number" id="F_genEq1" step="any" oninput="syncAllInstances('F_genEq1'); markAsUser('F_genEq1'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Mean Cone Distance</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$p_m = \frac{\pi A_m}{0.5 N_G}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>p<sub>m</sub> (in)</label>
-                            <input type="number" id="pm_genEq1" step="any" oninput="syncAllInstances('pm_genEq1'); markAsUser('pm_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>A<sub>m</sub> (in)</label>
-                            <input type="number" id="Am_genEq2" step="any" oninput="syncAllInstances('Am_genEq2'); markAsUser('Am_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>N<sub>G</sub></label>
-                            <input type="number" id="NG_genEq5" step="any" oninput="syncAllInstances('NG_genEq5'); markAsUser('NG_genEq5'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Mean Circular Pitch</p>
-                </div>
-
-                <h3>Depth and Clearance</h3>
-                <div class="equation-block">
-                    <div class="equation-latex">$h = \frac{2.188}{P_d}$ (coarse) or $h = \frac{2}{P_d} + 0.002$ (fine)</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>h (in)</label>
-                            <input type="number" id="h_genEq1" step="any" oninput="syncAllInstances('h_genEq1'); markAsUser('h_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>P<sub>d</sub></label>
-                            <input type="number" id="Pd_genEq4" step="any" oninput="syncAllInstances('Pd_genEq4'); markAsUser('Pd_genEq4'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Whole Depth</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$c = \frac{0.188}{P_d}$ (coarse) or $c = 0.002$ (fine)</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>c (in)</label>
-                            <input type="number" id="c_genEq1" step="any" oninput="syncAllInstances('c_genEq1'); markAsUser('c_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>P<sub>d</sub></label>
-                            <input type="number" id="Pd_genEq5" step="any" oninput="syncAllInstances('Pd_genEq5'); markAsUser('Pd_genEq5'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Clearance</p>
-                </div>
-
-                <h3>Mean Dimensions</h3>
-                <div class="equation-block">
-                    <div class="equation-latex">$h_m = h \cos(\Gamma) - \frac{c}{2}$ (coarse) or $h_m = h \cos(\Gamma) - c$ (fine)</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>h<sub>m</sub> (in)</label>
-                            <input type="number" id="hm_genEq1" step="any" oninput="syncAllInstances('hm_genEq1'); markAsUser('hm_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>h (in)</label>
-                            <input type="number" id="h_genEq2" step="any" oninput="syncAllInstances('h_genEq2'); markAsUser('h_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>Γ (°)</label>
-                            <input type="number" id="Gamma_genEq3" step="any" oninput="syncAllInstances('Gamma_genEq3'); markAsUser('Gamma_genEq3'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>c (in)</label>
-                            <input type="number" id="c_genEq2" step="any" oninput="syncAllInstances('c_genEq2'); markAsUser('c_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Mean Whole Depth</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$c_1 = \frac{c}{2}$ (coarse) or $c_1 = c$ (fine)</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>c<sub>1</sub> (in)</label>
-                            <input type="number" id="c1_genEq1" step="any" oninput="syncAllInstances('c1_genEq1'); markAsUser('c1_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>c (in)</label>
-                            <input type="number" id="c_genEq3" step="any" oninput="syncAllInstances('c_genEq3'); markAsUser('c_genEq3'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Mean Clearance</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$a_m = \frac{h_m}{2}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>a<sub>m</sub> (in)</label>
-                            <input type="number" id="am_genEq1" step="any" oninput="syncAllInstances('am_genEq1'); markAsUser('am_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>h<sub>m</sub> (in)</label>
-                            <input type="number" id="hm_genEq2" step="any" oninput="syncAllInstances('hm_genEq2'); markAsUser('hm_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Mean Addendum</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$b_m = h_m - a_m$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>b<sub>m</sub> (in)</label>
-                            <input type="number" id="bm_genEq1" step="any" oninput="syncAllInstances('bm_genEq1'); markAsUser('bm_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>h<sub>m</sub> (in)</label>
-                            <input type="number" id="hm_genEq3" step="any" oninput="syncAllInstances('hm_genEq3'); markAsUser('hm_genEq3'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>m</sub> (in)</label>
-                            <input type="number" id="am_genEq2" step="any" oninput="syncAllInstances('am_genEq2'); markAsUser('am_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Mean Dedendum</p>
-                </div>
-
-                <h3>Addendum and Dedendum Angles</h3>
-                <div class="equation-block">
-                    <div class="equation-latex">$a_G = \frac{a_m}{A_O}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>a<sub>G</sub> (in)</label>
-                            <input type="number" id="aG_genEq1" step="any" oninput="syncAllInstances('aG_genEq1'); markAsUser('aG_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>m</sub> (in)</label>
-                            <input type="number" id="am_genEq3" step="any" oninput="syncAllInstances('am_genEq3'); markAsUser('am_genEq3'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>A<sub>O</sub> (in)</label>
-                            <input type="number" id="AO_genEq4" step="any" oninput="syncAllInstances('AO_genEq4'); markAsUser('AO_genEq4'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Gear Addendum Angle</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$a_P = \frac{a_m}{A_O}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>a<sub>P</sub> (in)</label>
-                            <input type="number" id="aP_genEq1" step="any" oninput="syncAllInstances('aP_genEq1'); markAsUser('aP_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>m</sub> (in)</label>
-                            <input type="number" id="am_genEq4" step="any" oninput="syncAllInstances('am_genEq4'); markAsUser('am_genEq4'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>A<sub>O</sub> (in)</label>
-                            <input type="number" id="AO_genEq5" step="any" oninput="syncAllInstances('AO_genEq5'); markAsUser('AO_genEq5'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Pinion Addendum Angle</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$b_G = \frac{b_m}{A_O}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>b<sub>G</sub> (in)</label>
-                            <input type="number" id="bG_genEq1" step="any" oninput="syncAllInstances('bG_genEq1'); markAsUser('bG_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>b<sub>m</sub> (in)</label>
-                            <input type="number" id="bm_genEq2" step="any" oninput="syncAllInstances('bm_genEq2'); markAsUser('bm_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>A<sub>O</sub> (in)</label>
-                            <input type="number" id="AO_genEq6" step="any" oninput="syncAllInstances('AO_genEq6'); markAsUser('AO_genEq6'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Gear Dedendum Angle</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$b_P = \frac{b_m}{A_O}$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>b<sub>P</sub> (in)</label>
-                            <input type="number" id="bP_genEq1" step="any" oninput="syncAllInstances('bP_genEq1'); markAsUser('bP_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>b<sub>m</sub> (in)</label>
-                            <input type="number" id="bm_genEq3" step="any" oninput="syncAllInstances('bm_genEq3'); markAsUser('bm_genEq3'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>A<sub>O</sub> (in)</label>
-                            <input type="number" id="AO_genEq7" step="any" oninput="syncAllInstances('AO_genEq7'); markAsUser('AO_genEq7'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Pinion Dedendum Angle</p>
-                </div>
-
-                <h3>Face Angles</h3>
-                <div class="equation-block">
-                    <div class="equation-latex">$\delta_G = \Gamma + a_G$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>δ<sub>G</sub> (°)</label>
-                            <input type="number" id="deltaG_genEq1" step="any" oninput="syncAllInstances('deltaG_genEq1'); markAsUser('deltaG_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>Γ (°)</label>
-                            <input type="number" id="Gamma_genEq4" step="any" oninput="syncAllInstances('Gamma_genEq4'); markAsUser('Gamma_genEq4'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>G</sub></label>
-                            <input type="number" id="aG_genEq2" step="any" oninput="syncAllInstances('aG_genEq2'); markAsUser('aG_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Gear Face Angle</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$\delta_P = \gamma + a_P$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>δ<sub>P</sub> (°)</label>
-                            <input type="number" id="deltaP_genEq1" step="any" oninput="syncAllInstances('deltaP_genEq1'); markAsUser('deltaP_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>γ (°)</label>
-                            <input type="number" id="gamma_genEq2" step="any" oninput="syncAllInstances('gamma_genEq2'); markAsUser('gamma_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>P</sub></label>
-                            <input type="number" id="aP_genEq2" step="any" oninput="syncAllInstances('aP_genEq2'); markAsUser('aP_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Pinion Face Angle</p>
-                </div>
-
-                <h3>Outer Addendums and Outside Diameters</h3>
-                <div class="equation-block">
-                    <div class="equation-latex">$a_{OG} = a_m + \frac{F}{2} \sin(\delta_G)$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>a<sub>OG</sub> (in)</label>
-                            <input type="number" id="aOG_genEq1" step="any" oninput="syncAllInstances('aOG_genEq1'); markAsUser('aOG_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>m</sub> (in)</label>
-                            <input type="number" id="am_genEq5" step="any" oninput="syncAllInstances('am_genEq5'); markAsUser('am_genEq5'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>F (in)</label>
-                            <input type="number" id="F_genEq2" step="any" oninput="syncAllInstances('F_genEq2'); markAsUser('F_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>δ<sub>G</sub> (°)</label>
-                            <input type="number" id="deltaG_genEq2" step="any" oninput="syncAllInstances('deltaG_genEq2'); markAsUser('deltaG_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Outer Addendum (Gear)</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$a_{OP} = a_m + \frac{F}{2} \sin(\delta_P)$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>a<sub>OP</sub> (in)</label>
-                            <input type="number" id="aOP_genEq1" step="any" oninput="syncAllInstances('aOP_genEq1'); markAsUser('aOP_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>m</sub> (in)</label>
-                            <input type="number" id="am_genEq6" step="any" oninput="syncAllInstances('am_genEq6'); markAsUser('am_genEq6'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>F (in)</label>
-                            <input type="number" id="F_genEq3" step="any" oninput="syncAllInstances('F_genEq3'); markAsUser('F_genEq3'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>δ<sub>P</sub> (°)</label>
-                            <input type="number" id="deltaP_genEq2" step="any" oninput="syncAllInstances('deltaP_genEq2'); markAsUser('deltaP_genEq2'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Outer Addendum (Pinion)</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$D_O = D + 2 a_{OG} \cos(\Gamma)$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>D<sub>O</sub> (in)</label>
-                            <input type="number" id="DO_genEq1" step="any" oninput="syncAllInstances('DO_genEq1'); markAsUser('DO_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>D (in)</label>
-                            <input type="number" id="D_genEq3" step="any" oninput="syncAllInstances('D_genEq3'); markAsUser('D_genEq3'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>OG</sub> (in)</label>
-                            <input type="number" id="aOG_genEq2" step="any" oninput="syncAllInstances('aOG_genEq2'); markAsUser('aOG_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>Γ (°)</label>
-                            <input type="number" id="Gamma_genEq5" step="any" oninput="syncAllInstances('Gamma_genEq5'); markAsUser('Gamma_genEq5'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Gear Outside Diameter</p>
-                </div>
-
-                <div class="equation-block">
-                    <div class="equation-latex">$d_O = d + 2 a_{OP} \cos(\gamma)$</div>
-                    <div class="equation-inputs">
-                        <div class="var-input">
-                            <label>d<sub>O</sub> (in)</label>
-                            <input type="number" id="dO_genEq1" step="any" oninput="syncAllInstances('dO_genEq1'); markAsUser('dO_genEq1'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>d (in)</label>
-                            <input type="number" id="d_genEq2" step="any" oninput="syncAllInstances('d_genEq2'); markAsUser('d_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>a<sub>OP</sub> (in)</label>
-                            <input type="number" id="aOP_genEq2" step="any" oninput="syncAllInstances('aOP_genEq2'); markAsUser('aOP_genEq2'); calculate()">
-                        </div>
-                        <div class="var-input">
-                            <label>γ (°)</label>
-                            <input type="number" id="gamma_genEq3" step="any" oninput="syncAllInstances('gamma_genEq3'); markAsUser('gamma_genEq3'); calculate()">
-                        </div>
-                    </div>
-                    <p style="margin-top:10px; color:#666; font-size:0.9em;">Pinion Outside Diameter</p>
-                </div>
+                <h2>Bevel Gear Geometry - General Equations (Mott Table 8-8)</h2>
+                <div class="equation-block"><div class="equation-latex">$$m_G = \frac{N_G}{N_P} \quad D = \frac{N_G}{P_d} \quad d = \frac{N_P}{P_d} \quad \gamma = \tan^{-1}\frac{N_P}{N_G} \quad \Gamma = \tan^{-1}\frac{N_G}{N_P} \quad A_O = \frac{0.5D}{\sin\Gamma}$$</div></div>
+                <div class="equation-block"><div class="equation-latex">$$F_{nom} = 0.3A_O \quad F_{max} = \min(A_O/3,\ 10/P_d) \quad A_m = A_O - 0.5F \quad p_m = \frac{\pi}{P_d}\frac{A_m}{A_O}$$</div></div>
+                <div class="equation-block"><div class="equation-latex">$$h = \frac{2.00}{P_d}\frac{A_m}{A_O} \quad c = 0.125h \quad h_m = h + c \quad c_1 = 0.210 + \frac{0.290}{m_G^2}$$</div></div>
+                <div class="equation-block"><div class="equation-latex">$$a_G = c_1h \quad a_P = h - a_G \quad b_G = h_m - a_G \quad b_P = h_m - a_P \quad \delta_G = \tan^{-1}\frac{b_G}{A_m} \quad \delta_P = \tan^{-1}\frac{b_P}{A_m}$$</div></div>
+                <div class="equation-block"><div class="equation-latex">$$a_{OG} = a_G + 0.5F\tan\delta_P \quad a_{OP} = a_P + 0.5F\tan\delta_G \quad D_O = D + 2a_{OG}\cos\Gamma \quad d_O = d + 2a_{OP}\cos\gamma$$</div></div>
             </div>
         </div>
 
@@ -1917,6 +909,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Track which values are user-entered vs computed
         let userValues = new Set(['Pd', 'phi', 'NP', 'NG', 'F']);
 
@@ -1951,7 +946,7 @@
             event.currentTarget.classList.add('active');
 
             if (typeof MathJax !== 'undefined' && activeTab) {
-                MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                safeTypeset([activeTab]).catch((err) => console.log(err));
             }
         }
 
@@ -2023,7 +1018,9 @@
 
         // Get value with fallback
         function getValue(id) {
-            const val = parseFloat(document.getElementById(id).value);
+            const el = document.getElementById(id);
+            if (!el) return null;
+            const val = parseFloat(el.value);
             return isNaN(val) ? null : val;
         }
 
@@ -2043,7 +1040,7 @@
         // Sync all duplicate fields
         function syncAllFields() {
             const mainVars = ['Pd', 'phi', 'NP', 'NG', 'D', 'd', 'gamma', 'Gamma', 'AO',
-                              'F', 'Am', 'pm', 'h', 'c', 'hm', 'c1', 'am', 'bm', 'aG', 'aP', 'bG', 'bP',
+                              'F', 'Am', 'pm', 'h', 'c', 'hm', 'c1', 'aG', 'aP', 'bG', 'bP',
                               'deltaG', 'deltaP', 'aOG', 'aOP', 'mG', 'Fnom', 'Fmax', 'DO', 'dO'];
 
             mainVars.forEach(varId => {
@@ -2068,7 +1065,7 @@
         function validateFaceWidth() {
             const F = getValue('F');
             const Fnom = getValue('Fnom');
-            const Fmax = getValue('Fmax');
+            const Fmax = Math.min(getValue('Fmax') || Infinity, getValue('Fmax2') || Infinity);
 
             const warning = document.getElementById('F-warning');
 
@@ -2093,45 +1090,6 @@
             const phi = getValue('phi');
             const NP = getValue('NP');
             const NG = getValue('NG');
-
-            // Determine pitch type and update formulas
-            let isCoarse = Pd < 20;
-            const pitchIndicator = document.getElementById('pitch-type-indicator');
-            const hLatex = document.getElementById('h-equation-latex');
-            const cLatex = document.getElementById('c-equation-latex');
-            const hmLatex = document.getElementById('hm-equation-latex');
-            const c1Latex = document.getElementById('c1-equation-latex');
-
-            if (Pd && Pd > 0) {
-                if (isCoarse) {
-                    pitchIndicator.innerHTML = '<div class="pitch-info">Coarse Pitch (P<sub>d</sub> < 20 teeth/in)</div>';
-                    hLatex.innerHTML = '$$h = \\frac{2.188}{P_d}$$';
-                    cLatex.innerHTML = '$$c = \\frac{0.188}{P_d}$$';
-                    hmLatex.innerHTML = '$$h_m = h \\cos(\\Gamma) - \\frac{c}{2}$$';
-                    c1Latex.innerHTML = '$$c_1 = \\frac{c}{2}$$';
-                    document.getElementById('h-formula-text').textContent = '= 2.188 /';
-                    document.getElementById('c-formula-text').textContent = '= 0.188 /';
-                    document.getElementById('hm-formula-text').textContent = ') - (';
-                    document.getElementById('hm-formula-text2').textContent = '/ 2)';
-                    document.getElementById('c1-formula-text').textContent = '=';
-                    document.getElementById('c1-formula-text2').textContent = '/ 2';
-                } else {
-                    pitchIndicator.innerHTML = '<div class="pitch-info">Fine Pitch (P<sub>d</sub> ≥ 20 teeth/in)</div>';
-                    hLatex.innerHTML = '$$h = \\frac{2}{P_d} + 0.002$$';
-                    cLatex.innerHTML = '$$c = 0.002$$';
-                    hmLatex.innerHTML = '$$h_m = h \\cos(\\Gamma) - c$$';
-                    c1Latex.innerHTML = '$$c_1 = c$$';
-                    document.getElementById('h-formula-text').textContent = '= (2 / Pd) + 0.002';
-                    document.getElementById('c-formula-text').textContent = '= 0.002';
-                    document.getElementById('hm-formula-text').textContent = ') -';
-                    document.getElementById('hm-formula-text2').textContent = '';
-                    document.getElementById('c1-formula-text').textContent = '=';
-                    document.getElementById('c1-formula-text2').textContent = '';
-                }
-                MathJax.typesetPromise([hLatex, cLatex, hmLatex, c1Latex]);
-            } else {
-                pitchIndicator.innerHTML = '';
-            }
 
             // Step 1: Gear Ratio and Pitch Diameters
             if (NG && NP && NG > 0 && NP > 0) {
@@ -2161,111 +1119,47 @@
                 setValue('AO', (0.5 * D) / Math.sin(GammaRad));
             }
 
-            // Step 4: Face Width Range
+            // Steps 4-10 per Mott Table 8-8 / bevel_design_spec.pdf
             const AO = getValue('AO');
-            if (AO !== null) {
-                setValue('Fnom', AO / 3);
-            }
-            if (Pd && Pd > 0) {
-                setValue('Fmax', 10 / Pd);
-            }
-            validateFaceWidth();
-
-            // Step 5: Mean Cone Distance
-            const F = getValue('F');
-            if (AO !== null && F !== null) {
-                setValue('Am', AO - F / 2);
-            }
-
-            // Step 6: Mean Circular Pitch
-            const Am = getValue('Am');
-            if (Am !== null && NG && NG > 0) {
-                setValue('pm', (Math.PI * Am) / (0.5 * NG));
-            }
-
-            // Step 7: Whole Depth and Clearance
-            if (Pd && Pd > 0) {
-                if (isCoarse) {
-                    setValue('h', 2.188 / Pd);
-                    setValue('c', 0.188 / Pd);
-                } else {
-                    setValue('h', 2 / Pd + 0.002);
-                    setValue('c', 0.002);
-                }
-            }
-
-            // Step 8: Mean Addendum and Dedendum
-            const h = getValue('h');
-            const c = getValue('c');
-            if (h !== null && Gamma !== null && c !== null) {
-                const GammaRad = Gamma * Math.PI / 180;
-                if (isCoarse) {
-                    setValue('hm', h * Math.cos(GammaRad) - c / 2);
-                    setValue('c1', c / 2);
-                } else {
-                    setValue('hm', h * Math.cos(GammaRad) - c);
-                    setValue('c1', c);
-                }
-            }
-
-            const hm = getValue('hm');
-            if (hm !== null) {
-                setValue('am', hm / 2);
-            }
-
-            const am = getValue('am');
-            if (hm !== null && am !== null) {
-                setValue('bm', hm - am);
-            }
-
-            // Step 9: Addendum and Dedendum Angles
-            const bm = getValue('bm');
-            if (am !== null && AO !== null) {
-                setValue('aG', am / AO);
-                setValue('aP', am / AO);
-            }
-            if (bm !== null && AO !== null) {
-                setValue('bG', bm / AO);
-                setValue('bP', bm / AO);
-            }
-
-            // Step 10: Face Angles and Outside Diameters
-            const gamma = getValue('gamma');
-            const aG = getValue('aG');
-            const aP = getValue('aP');
-
-            if (Gamma !== null && aG !== null) {
-                setValue('deltaG', Gamma + aG);
-            }
-            if (gamma !== null && aP !== null) {
-                setValue('deltaP', gamma + aP);
-            }
-
-            const deltaG = getValue('deltaG');
-            const deltaP = getValue('deltaP');
-
-            if (am !== null && F !== null && deltaG !== null) {
-                const deltaGRad = deltaG * Math.PI / 180;
-                setValue('aOG', am + (F / 2) * Math.sin(deltaGRad));
-            }
-            if (am !== null && F !== null && deltaP !== null) {
-                const deltaPRad = deltaP * Math.PI / 180;
-                setValue('aOP', am + (F / 2) * Math.sin(deltaPRad));
-            }
-
-            const aOG = getValue('aOG');
-            const aOP = getValue('aOP');
             const d = getValue('d');
-
-            if (D !== null && aOG !== null && Gamma !== null) {
-                const GammaRad = Gamma * Math.PI / 180;
-                setValue('DO', D + 2 * aOG * Math.cos(GammaRad));
+            const gamma = getValue('gamma');
+            const mG = getValue('mG');
+            const rad = x => x * Math.PI / 180;
+            if (AO !== null) { setValue('Fnom', 0.3 * AO); setValue('Fmax2', AO / 3); }
+            if (Pd && Pd > 0) setValue('Fmax', 10 / Pd);
+            validateFaceWidth();
+            const F = getValue('F');
+            if (AO !== null && F !== null) setValue('Am', AO - 0.5 * F);
+            const Am = getValue('Am');
+            const r = (Am !== null && AO) ? Am / AO : null;
+            if (r !== null) setValue('AmAO', r);
+            if (r !== null && Pd) {
+                setValue('pm', (Math.PI / Pd) * r);
+                setValue('h', (2.00 / Pd) * r);
             }
-            if (d !== null && aOP !== null && gamma !== null) {
-                const gammaRad = gamma * Math.PI / 180;
-                setValue('dO', d + 2 * aOP * Math.cos(gammaRad));
+            const h = getValue('h');
+            if (h !== null) { setValue('c', 0.125 * h); setValue('hm', 1.125 * h); }
+            const hm = getValue('hm');
+            if (mG) setValue('c1', 0.210 + 0.290 / (mG * mG));
+            const c1 = getValue('c1');
+            if (c1 !== null && h !== null) {
+                const aG = c1 * h, aP = h - aG;
+                setValue('aG', aG); setValue('aP', aP);
+                if (hm !== null) {
+                    const bG = hm - aG, bP = hm - aP;
+                    setValue('bG', bG); setValue('bP', bP);
+                    if (Am) {
+                        const dG = Math.atan(bG / Am) * 180 / Math.PI, dP = Math.atan(bP / Am) * 180 / Math.PI;
+                        setValue('deltaG', dG); setValue('deltaP', dP);
+                        if (F !== null) {
+                            const aOG = aG + 0.5 * F * Math.tan(rad(dP)), aOP = aP + 0.5 * F * Math.tan(rad(dG));
+                            setValue('aOG', aOG); setValue('aOP', aOP);
+                            if (D !== null && Gamma !== null) setValue('DO', D + 2 * aOG * Math.cos(rad(Gamma)));
+                            if (d !== null && gamma !== null) setValue('dO', d + 2 * aOP * Math.cos(rad(gamma)));
+                        }
+                    }
+                }
             }
-
             // Sync duplicate fields
             syncAllFields();
         }

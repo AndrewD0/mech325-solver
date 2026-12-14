@@ -668,6 +668,15 @@
                     <div class="info-box">
                         Note: P<sub>adj</sub> may differ from P<sub>des</sub> - verify P<sub>adj</sub> ≥ P<sub>des</sub> for adequate capacity
                     </div>
+                    <div class="input-row">
+                        <label><strong>Safety factor n<sub>SF</sub> = P<sub>adj</sub>/P<sub>des</sub>:</strong></label>
+                        <input type="number" id="tb_nSF" class="computed" readonly>
+                        <span class="hint" id="tb_nSF_note"></span>
+                    </div>
+                    <div class="input-row">
+                        <label>Actual output speed n<sub>driving</sub>&middot;N<sub>driver</sub>/N<sub>driven</sub> [rpm]:</label>
+                        <input type="number" id="tb_nout" class="computed" readonly>
+                    </div>
                 </div>
 
                 <!-- Step 11: Belt Speed Verification -->
@@ -1003,6 +1012,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         let crosshairsActive = false;
         let crosshairsFeatureEnabled = false;
 
@@ -1134,10 +1146,19 @@
 
             // EQ4: vbelt = π × PD1 × omega1 / 12
             const PD1 = getValue('PD1');
-            const omega1 = getValue('omega1');
+            const omega1 = getValue('omega1') ?? ndriving;
             if (PD1 !== null && omega1 !== null) {
                 const vbelt = (Math.PI * PD1 * omega1) / 12;
                 setValue('vbelt', vbelt);
+            }
+            // Safety factor and actual output speed
+            {
+                const Pd_ = getValue('Pdes'), Pa_ = getValue('Padj');
+                const nsf = (Pd_ && Pa_) ? Pa_ / Pd_ : null;
+                document.getElementById('tb_nSF').value = nsf ? nsf.toFixed(3) : '';
+                document.getElementById('tb_nSF_note').textContent = nsf ? (nsf >= 1 ? 'OK (≥ 1)' : 'too low') : '';
+                const N1 = getValue('Ndriver_final'), N2 = getValue('Ndriven_final');
+                document.getElementById('tb_nout').value = (ndriving && N1 && N2) ? (ndriving * N1 / N2).toFixed(2) : '';
             }
         }
 
@@ -1157,7 +1178,7 @@
 
             // Re-render MathJax
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise().catch((err) => console.log(err));
+                safeTypeset().catch((err) => console.log(err));
             }
         }
 

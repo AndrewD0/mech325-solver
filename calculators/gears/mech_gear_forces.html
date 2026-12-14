@@ -697,7 +697,7 @@
                 <h3>Radial Force</h3>
                 <div class="equation-block">
                     <div class="equation-latex">
-                        $$W_r = W_t \tan(\phi) \cos(\Gamma) = W_t \tan(\phi) \cos(\gamma)$$
+                        $$W_{r,pinion} = W_t \tan\phi \cos\gamma \;(= W_{x,gear})$$
                     </div>
                     <div class="equation-inputs">
                         <div class="var-input">
@@ -711,7 +711,7 @@
                 <h3>Axial Force</h3>
                 <div class="equation-block">
                     <div class="equation-latex">
-                        $$W_x = W_t \tan(\phi) \sin(\Gamma) = W_t \tan(\phi) \sin(\gamma)$$
+                        $$W_{x,pinion} = W_t \tan\phi \sin\gamma \;(= W_{r,gear})$$
                     </div>
                     <div class="equation-inputs">
                         <div class="var-input">
@@ -909,19 +909,15 @@
                 setValue('bevel_Wt', (63000 * P) / (rm * np));
             }
 
-            // Radial Force: Wr = Wt * tan(phi) * cos(Gamma)
+            // Pinion forces (Mott/Shigley): Wr = Wt tan(phi) cos(gamma), Wx = Wt tan(phi) sin(gamma), gamma = pinion pitch angle.
+            // On the mating gear the two swap: Wr_gear = Wx_pinion, Wx_gear = Wr_pinion (gamma + Gamma = 90 deg).
             const Wt = getValue('bevel_Wt');
-            if (Wt !== null && phi !== null && Gamma !== null) {
+            const gPin = gamma !== null ? gamma : (Gamma !== null ? 90 - Gamma : null);
+            if (Wt !== null && phi !== null && gPin !== null) {
                 const phiRad = phi * Math.PI / 180;
-                const GammaRad = Gamma * Math.PI / 180;
-                setValue('bevel_Wr', Wt * Math.tan(phiRad) * Math.cos(GammaRad));
-            }
-
-            // Axial Force: Wx = Wt * tan(phi) * sin(Gamma)
-            if (Wt !== null && phi !== null && Gamma !== null) {
-                const phiRad = phi * Math.PI / 180;
-                const GammaRad = Gamma * Math.PI / 180;
-                setValue('bevel_Wx', Wt * Math.tan(phiRad) * Math.sin(GammaRad));
+                const gRad = gPin * Math.PI / 180;
+                setValue('bevel_Wr', Wt * Math.tan(phiRad) * Math.cos(gRad));
+                setValue('bevel_Wx', Wt * Math.tan(phiRad) * Math.sin(gRad));
             }
         }
 

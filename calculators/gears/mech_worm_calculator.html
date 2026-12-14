@@ -434,6 +434,7 @@
                     <label>\(P_o\) - Output Power (hp):</label>
                     <input type="number" id="Po" step="any" oninput="syncAllInstances('Po'); markAsUser('Po'); calculate()">
                 </div>
+                <div class="info-box" style="font-size:12.5px">Shigley method (Eq. 15-58, W<sub>G</sub> = 33000&middot;n<sub>d</sub>&middot;H&middot;K<sub>a</sub>/(V<sub>G</sub>e)): enter P<sub>o</sub> = n<sub>d</sub>&middot;K<sub>a</sub>&middot;H/e (e from Step 10) to reproduce the Shigley gear load. For the sump temperature, the Shigley key uses H<sub>in</sub> = W<sub>W</sub>&middot;V<sub>W</sub>/33000.</div>
 
                 <div class="input-row">
                     <label>\(F\) - Face Width of Wormgear (in):</label>
@@ -1281,14 +1282,14 @@
                     </div>
                     <div class="equation-latex">
                         $$\text{Static-chill/Forged: } C_s = \begin{cases}
-                        1411.651 - 455.825 \log_{10}(D_G) & D_G < 8 \\
-                        1000 & D_G \geq 8
+                        1000 & D_G \leq 8 \\
+                        1411.651 - 455.825 \log_{10}(D_G) & D_G > 8
                         \end{cases}$$
                     </div>
                     <div class="equation-latex">
                         $$\text{Centrifugally cast: } C_s = \begin{cases}
-                        1251.291 - 179.75 \log_{10}(D_G) & D_G < 25 \\
-                        1000 & D_G \geq 25
+                        1000 & D_G \leq 25 \\
+                        1251.291 - 179.75 \log_{10}(D_G) & D_G > 25
                         \end{cases}$$
                     </div>
                 </div>
@@ -1331,7 +1332,7 @@
                     <div class="equation-latex">
                         $$C_m = \begin{cases}
                         0.02\sqrt{-m_G^2 + 40m_G - 76} + 0.46 & 6 < m_G < 20 \\
-                        0.0107\sqrt{m_G^2 + 56m_G + 5146} & 20 \leq m_G < 76 \\
+                        0.0107\sqrt{-m_G^2 + 56m_G + 5145} & 20 < m_G \leq 76 \\
                         1.1483 - 0.00658 m_G & m_G \geq 76
                         \end{cases}$$
                     </div>
@@ -1376,8 +1377,8 @@
                 <div class="equation-block">
                     <div class="equation-latex">
                         $$F_e = \begin{cases}
-                        F & F < \frac{D_W}{3} \\
-                        \frac{D_W}{3} & F \geq \frac{D_W}{3}
+                        F & F \leq 0.67 D_W \\
+                        0.67 D_W & F > 0.67 D_W
                         \end{cases}$$
                     </div>
                 </div>
@@ -1440,6 +1441,21 @@
 
                 <div class="equation-block">
                     <div class="equation-latex">$$\text{Design is satisfactory if: } W_{tR} > W_{tG}$$</div>
+                </div>
+
+                <h2>Step 22: Oil Sump Temperature (Shigley 15-49 to 15-52)</h2>
+                <div class="equation-block">
+                    <div class="equation-latex">$$H_{loss} = 33000(1-e)H_{in} \quad \hbar_{CR} = \frac{n_W}{6494} + 0.13\ (\text{no fan}),\ \frac{n_W}{3939} + 0.13\ (\text{fan}) \quad t_s = t_a + \frac{H_{loss}}{\hbar_{CR} A} \quad A_{min} = 43.2C^{1.7}$$</div>
+                    <div class="input-row"><label>Efficiency e (blank = Step 10 value):</label><input type="number" id="th_e" step="any" oninput="calculate()"></div>
+                    <div class="input-row"><label>Input power H<sub>in</sub> (blank = Step 9 value):</label><input type="number" id="th_Hin" step="any" oninput="calculate()"><span class="unit">hp</span></div>
+                    <div class="input-row"><label>Worm speed n<sub>W</sub> (blank = given):</label><input type="number" id="th_nW" step="any" oninput="calculate()"><span class="unit">rpm</span></div>
+                    <div class="input-row"><label>Fan on worm shaft?</label><select id="th_fan" onchange="calculate()"><option value="no">No fan (/6494)</option><option value="yes">Fan (/3939)</option></select></div>
+                    <div class="input-row"><label>Case lateral area A (blank = A<sub>min</sub>):</label><input type="number" id="th_A" step="any" oninput="calculate()"><span class="unit">in²</span></div>
+                    <div class="input-row"><label>Ambient t<sub>a</sub>:</label><input type="number" id="th_ta" value="70" step="any" oninput="calculate()"><span class="unit">°F</span></div>
+                    <div class="input-row"><label>A<sub>min</sub> = 43.2C<sup>1.7</sup>:</label><input type="number" id="th_Amin" class="computed" readonly><span class="unit">in²</span></div>
+                    <div class="input-row"><label>H<sub>loss</sub>:</label><input type="number" id="th_Hloss" class="computed" readonly><span class="unit">ft·lbf/min</span></div>
+                    <div class="input-row"><label>&#295;<sub>CR</sub>:</label><input type="number" id="th_hCR" class="computed" readonly><span class="unit">ft·lbf/(min·in²·°F)</span></div>
+                    <div class="input-row"><label><strong>Sump temperature t<sub>s</sub></strong>:</label><input type="number" id="th_ts" class="computed" readonly><span class="unit" id="th_ts_note">°F</span></div>
                 </div>
             </div>
 
@@ -1790,6 +1806,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         // Tab Management
         function showTab(tabName) {
             // Hide all tabs
@@ -1823,7 +1842,7 @@
                     document.getElementById('procedure-tab') :
                     document.getElementById(tabName + '-tab');
                 if (activeTab) {
-                    MathJax.typesetPromise([activeTab]).catch((err) => console.log(err));
+                    safeTypeset([activeTab]).catch((err) => console.log(err));
                 }
             }
         }
@@ -2290,20 +2309,20 @@
                         Cs_formula = `Sand-cast: Cs = 1000 (DG = ${DG.toFixed(2)} ≤ 2.5)`;
                     }
                 } else if (bronze_type === 'static') {
-                    if (DG < 8) {
+                    if (DG > 8) {
                         Cs = 1411.651 - 455.825 * Math.log10(DG);
-                        Cs_formula = `Static-chill/Forged: Cs = 1411.651 - 455.825·log₁₀(DG) (DG = ${DG.toFixed(2)} < 8)`;
+                        Cs_formula = `Static-chill/Forged: Cs = 1411.651 - 455.825·log₁₀(DG) (DG = ${DG.toFixed(2)} > 8)`;
                     } else {
                         Cs = 1000;
-                        Cs_formula = `Static-chill/Forged: Cs = 1000 (DG = ${DG.toFixed(2)} ≥ 8)`;
+                        Cs_formula = `Static-chill/Forged: Cs = 1000 (DG = ${DG.toFixed(2)} ≤ 8)`;
                     }
                 } else if (bronze_type === 'centrifugal') {
-                    if (DG < 25) {
+                    if (DG > 25) {
                         Cs = 1251.291 - 179.75 * Math.log10(DG);
-                        Cs_formula = `Centrifugally cast: Cs = 1251.291 - 179.75·log₁₀(DG) (DG = ${DG.toFixed(2)} < 25)`;
+                        Cs_formula = `Centrifugally cast: Cs = 1251.291 - 179.75·log₁₀(DG) (DG = ${DG.toFixed(2)} > 25)`;
                     } else {
                         Cs = 1000;
-                        Cs_formula = `Centrifugally cast: Cs = 1000 (DG = ${DG.toFixed(2)} ≥ 25)`;
+                        Cs_formula = `Centrifugally cast: Cs = 1000 (DG = ${DG.toFixed(2)} ≤ 25)`;
                     }
                 }
 
@@ -2331,8 +2350,8 @@
                     Cm = 0.02 * Math.sqrt(-mG * mG + 40 * mG - 76) + 0.46;
                     Cm_formula = `Cm = 0.02√(-mG² + 40mG - 76) + 0.46 (6 < mG < 20, mG = ${mG.toFixed(2)})`;
                 } else if (mG >= 20 && mG < 76) {
-                    Cm = 0.0107 * Math.sqrt(mG * mG + 56 * mG + 5146);
-                    Cm_formula = `Cm = 0.0107√(mG² + 56mG + 5146) (20 ≤ mG < 76, mG = ${mG.toFixed(2)})`;
+                    Cm = 0.0107 * Math.sqrt(-mG * mG + 56 * mG + 5145); // Shigley 15-36
+                    Cm_formula = `Cm = 0.0107√(−mG² + 56mG + 5145) (20 ≤ mG < 76, mG = ${mG.toFixed(2)})`;
                 } else if (mG >= 76) {
                     Cm = 1.1483 - 0.00658 * mG;
                     Cm_formula = `Cm = 1.1483 - 0.00658·mG (mG ≥ 76, mG = ${mG.toFixed(2)})`;
@@ -2374,14 +2393,14 @@
             if (F && DW && !userValues.has('Fe')) {
                 let Fe;
                 let Fe_formula;
-                const DW_over_3 = DW / 3;
+                const Fe_max = 0.67 * DW; // Mott 10-?: actual face width up to 0.67 DW
 
-                if (F < DW_over_3) {
+                if (F <= Fe_max) {
                     Fe = F;
-                    Fe_formula = `Fe = F (F = ${F.toFixed(4)} < DW/3 = ${DW_over_3.toFixed(4)})`;
+                    Fe_formula = `Fe = F (F = ${F.toFixed(4)} ≤ 0.67·DW = ${Fe_max.toFixed(4)})`;
                 } else {
-                    Fe = DW_over_3;
-                    Fe_formula = `Fe = DW/3 (F = ${F.toFixed(4)} ≥ DW/3 = ${DW_over_3.toFixed(4)})`;
+                    Fe = Fe_max;
+                    Fe_formula = `Fe = 0.67·DW (F = ${F.toFixed(4)} > 0.67·DW = ${Fe_max.toFixed(4)})`;
                 }
 
                 setValue('Fe', Fe);
@@ -2413,6 +2432,26 @@
             }
 
             saveSession();
+            // Step 22: sump temperature
+            {
+                const gv = id => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; };
+                const out = (id, v, dp) => { document.getElementById(id).value = (v !== null && isFinite(v)) ? v.toFixed(dp) : ''; };
+                let e = gv('th_e'); if (e === null) { const et = getValue('eta'); e = et ? et / 100 : null; } else if (e > 1) e = e / 100;
+                const Hin = gv('th_Hin') ?? getValue('Pi');
+                const nWt = gv('th_nW') ?? getValue('nW');
+                const Cc = getValue('CD');
+                const Amin = Cc ? 43.2 * Math.pow(Cc, 1.7) : null;
+                out('th_Amin', Amin, 1);
+                const A = gv('th_A') ?? Amin;
+                const Hloss = (e !== null && Hin) ? 33000 * (1 - e) * Hin : null;
+                out('th_Hloss', Hloss, 0);
+                const hCR = nWt ? nWt / (document.getElementById('th_fan').value === 'yes' ? 3939 : 6494) + 0.13 : null;
+                out('th_hCR', hCR, 4);
+                const ta = gv('th_ta') ?? 70;
+                const ts = (Hloss !== null && hCR && A) ? ta + Hloss / (hCR * A) : null;
+                out('th_ts', ts, 1);
+                document.getElementById('th_ts_note').textContent = ts ? (ts < 250 ? '°F (below 250°F lubricant limit: OK)' : '°F (above 250°F: too hot)') : '°F';
+            }
         }
 
         function saveSession() {
@@ -2566,7 +2605,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             initCrosshairs();
             loadSession();
-            MathJax.typesetPromise();
+            safeTypeset();
         });
     </script>
 </body>

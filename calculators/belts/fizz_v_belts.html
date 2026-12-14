@@ -472,7 +472,7 @@
 
                     <h3>Calculated Driving Sheave Diameter</h3>
                     <div class="equation-block">
-                        <div class="equation-latex">$$D_{1,calculated} = \frac{v_b \times 24}{\pi \times n_1}$$</div>
+                        <div class="equation-latex">$$D_{1,calculated} = \frac{12\, v_b}{\pi \times n_1}$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
                                 <label>D<sub>1,calc</sub> (in)</label>
@@ -483,7 +483,7 @@
                                 <label>v<sub>b,target</sub></label>
                                 <input type="number" id="vb_target_eq4" step="any" oninput="syncAllInstances('vb_target_eq4'); markAsUser('vb_target_eq4'); calculate()">
                             </div>
-                            <span>× 24 / (π ×</span>
+                            <span>× 12 / (π ×</span>
                             <div class="var-input">
                                 <label>n<sub>1</sub></label>
                                 <input type="number" id="n1_eq4" step="any" oninput="syncAllInstances('n1_eq4'); markAsUser('n1_eq4'); calculate()">
@@ -867,6 +867,30 @@
                 </div>
             </div>
 
+                <div class="section">
+                    <h2>Shigley Method (17-3): tensions, safety factor, life in passes</h2>
+                    <div class="info-box">For Shigley-style V-belt questions (Tables 17-11 to 17-17). Independent of the Mott steps above.</div>
+                    <div class="input-row"><label>d, D (pitch diameters):</label><input type="number" id="sv_d" step="any" oninput="calculate()"><input type="number" id="sv_D" step="any" oninput="calculate()"><span class="unit">in</span></div>
+                    <div class="input-row"><label>n (small sheave):</label><input type="number" id="sv_n" step="any" oninput="calculate()"><span class="unit">rpm</span></div>
+                    <div class="input-row"><label>Pitch length L<sub>p</sub> (inside L + Table 17-11 conversion):</label><input type="number" id="sv_Lp" step="any" oninput="calculate()"><span class="unit">in</span></div>
+                    <div class="input-row"><label>C (Eq. 17-16b):</label><input type="number" id="sv_C" class="computed" readonly><span class="unit">in</span></div>
+                    <div class="input-row"><label>&phi;<sub>d</sub> (rad), V (ft/min):</label><input type="number" id="sv_phi" class="computed" readonly><input type="number" id="sv_V" class="computed" readonly></div>
+                    <div class="input-row"><label>H<sub>tab</sub> (17-12), K<sub>1</sub> (17-13), K<sub>2</sub> (17-14):</label><input type="number" id="sv_Htab" class="lookup" step="any" oninput="calculate()"><input type="number" id="sv_K1" class="lookup" value="1" step="any" oninput="calculate()"><input type="number" id="sv_K2" class="lookup" value="1" step="any" oninput="calculate()"></div>
+                    <div class="input-row"><label>H<sub>nom</sub>, K<sub>s</sub> (17-15), n<sub>d</sub>:</label><input type="number" id="sv_Hnom" step="any" oninput="calculate()"><input type="number" id="sv_Ks" class="lookup" step="any" oninput="calculate()"><input type="number" id="sv_nd" value="1" step="any" oninput="calculate()"></div>
+                    <div class="input-row"><label>H<sub>a</sub> = K<sub>1</sub>K<sub>2</sub>H<sub>tab</sub>, H<sub>d</sub>:</label><input type="number" id="sv_Ha" class="computed" readonly><input type="number" id="sv_Hd" class="computed" readonly><span class="unit">hp</span></div>
+                    <div class="input-row"><label>N<sub>b</sub> = H<sub>d</sub>/H<sub>a</sub> (round up), N<sub>b</sub> used:</label><input type="number" id="sv_Nb" class="computed" readonly><input type="number" id="sv_Nb_used" step="1" placeholder="auto" oninput="calculate()"></div>
+                    <div class="input-row"><label>K<sub>c</sub> (17-16), K<sub>b</sub> (17-16):</label><input type="number" id="sv_Kc" class="lookup" step="any" oninput="calculate()"><input type="number" id="sv_Kb" class="lookup" step="any" oninput="calculate()"><span class="unit">A 0.561/220, B 0.965/576, C 1.716/1600, D 3.498/5680, E 5.041/10850</span></div>
+                    <div class="input-row"><label>Effective f (V-belt 0.5123), exp(f&phi;):</label><input type="number" id="sv_f" value="0.5123" step="any" oninput="calculate()"><input type="number" id="sv_ef" class="computed" readonly></div>
+                    <div class="input-row"><label>&Delta;F = 63,025 H<sub>a</sub>/(n d/2), torque per belt:</label><input type="number" id="sv_dF" class="computed" readonly><input type="number" id="sv_T" class="computed" readonly><span class="unit">lbf, lbf·in</span></div>
+                    <div class="input-row"><label>F<sub>c</sub> = K<sub>c</sub>(V/1000)<sup>2</sup>:</label><input type="number" id="sv_Fc" class="computed" readonly><span class="unit">lbf</span></div>
+                    <div class="input-row"><label>F<sub>i</sub>, F<sub>1</sub>, F<sub>2</sub>:</label><input type="number" id="sv_Fi" class="computed" readonly><input type="number" id="sv_F1" class="computed" readonly><input type="number" id="sv_F2" class="computed" readonly><span class="unit">lbf</span></div>
+                    <div class="input-row"><label><strong>n<sub>fs</sub> = H<sub>a</sub>N<sub>b</sub>/H<sub>d</sub></strong>:</label><input type="number" id="sv_nfs" class="computed" readonly></div>
+                    <div class="input-row"><label>T<sub>1</sub> = F<sub>1</sub> + K<sub>b</sub>/d, T<sub>2</sub> = F<sub>1</sub> + K<sub>b</sub>/D:</label><input type="number" id="sv_T1" class="computed" readonly><input type="number" id="sv_T2" class="computed" readonly><span class="unit">lbf</span></div>
+                    <div class="input-row"><label>K, b (Table 17-17):</label><input type="number" id="sv_K" class="lookup" step="any" oninput="calculate()"><input type="number" id="sv_b" class="lookup" step="any" oninput="calculate()"><span class="unit">A 674/11.089, B 1193/10.926, C 2038/11.173, D 4208/11.105, E 6061/11.100</span></div>
+                    <div class="input-row"><label>N<sub>P</sub> (passes):</label><input type="number" id="sv_NP" class="computed" readonly><span class="unit" id="sv_NP_note"></span></div>
+                    <div class="input-row"><label>Life t = N<sub>P</sub>L<sub>p</sub>/(720V):</label><input type="number" id="sv_t" class="computed" readonly><span class="unit">h (if N<sub>P</sub> &gt; 10<sup>9</sup>, report &gt; this value using 10<sup>9</sup>)</span></div>
+                </div>
+
             <!-- General Equations Tab -->
             <div id="equations-tab" class="tab-content">
                 <div class="section">
@@ -970,7 +994,7 @@
 
                     <h3>EQ5: Driving Sheave Diameter (for target speed)</h3>
                     <div class="equation-block">
-                        <div class="equation-latex">$$D_{1,calculated} = \frac{v_b \times 24}{\pi \times n_1}$$</div>
+                        <div class="equation-latex">$$D_{1,calculated} = \frac{12\, v_b}{\pi \times n_1}$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
                                 <label>D<sub>1,calc</sub> (in)</label>
@@ -981,7 +1005,7 @@
                                 <label>v<sub>b</sub> (ft/min)</label>
                                 <input type="number" id="vb_target_genEq5" step="any" oninput="syncAllInstances('vb_target_genEq5'); markAsUser('vb_target_genEq5'); calculate()">
                             </div>
-                            <span>× 24 / (π ×</span>
+                            <span>× 12 / (π ×</span>
                             <div class="var-input">
                                 <label>n<sub>1</sub> (rpm)</label>
                                 <input type="number" id="n1_genEq5" step="any" oninput="syncAllInstances('n1_genEq5'); markAsUser('n1_genEq5'); calculate()">
@@ -1414,6 +1438,9 @@
     </div>
 
     <script>
+        // Works offline: skip equation rendering if MathJax did not load
+        function safeTypeset(x) { try { if (window.MathJax && MathJax.typesetPromise) return MathJax.typesetPromise(x); } catch (e) {} return Promise.resolve(); }
+
         let crosshairsActive = false;
         let crosshairsFeatureEnabled = false;
 
@@ -1525,9 +1552,9 @@
                 setValue('VR_nominal', getValue('n1') / getValue('n2'));
             }
 
-            // EQ5: D1_calculated = (vb_target × 24) / (π × n1)
+            // EQ5: D1_calculated = 12 vb / (π n1)  (from vb = π D n / 12, ft/min)
             if (getValue('vb_target') && getValue('n1')) {
-                setValue('D1_calculated', (getValue('vb_target') * 24) / (Math.PI * getValue('n1')));
+                setValue('D1_calculated', (getValue('vb_target') * 12) / (Math.PI * getValue('n1')));
             }
 
             // EQ6: D2_calculated = D1_standard × VR_nominal
@@ -1640,6 +1667,44 @@
             if (getValue('Nbelts_calc')) {
                 setValue('Nbelts_required', Math.ceil(getValue('Nbelts_calc')));
             }
+            // Shigley V-belt method
+            {
+                const gv = id => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; };
+                const out = (id, v, dp) => { const e = document.getElementById(id); e.value = (v !== null && isFinite(v)) ? (Math.abs(v) >= 1e7 ? v.toExponential(3) : v.toFixed(dp)) : ''; };
+                const d = gv('sv_d'), D = gv('sv_D'), n = gv('sv_n'), Lp = gv('sv_Lp');
+                let C = null;
+                if (d && D && Lp) { const a = Lp - Math.PI / 2 * (D + d); C = 0.25 * (a + Math.sqrt(a * a - 2 * (D - d) * (D - d))); }
+                out('sv_C', C, 3);
+                const phi = (d && D && C) ? Math.PI - 2 * Math.asin((D - d) / (2 * C)) : (d && D && d === D ? Math.PI : null);
+                out('sv_phi', phi, 4);
+                const V = (d && n) ? Math.PI * d * n / 12 : null;
+                out('sv_V', V, 1);
+                const Htab = gv('sv_Htab'), K1 = gv('sv_K1') || 1, K2 = gv('sv_K2') || 1;
+                const Ha = Htab ? K1 * K2 * Htab : null; out('sv_Ha', Ha, 3);
+                const Hnom = gv('sv_Hnom'), Ks = gv('sv_Ks') || 1, nd = gv('sv_nd') || 1;
+                const Hd = Hnom ? Hnom * Ks * nd : null; out('sv_Hd', Hd, 3);
+                const NbRaw = (Ha && Hd) ? Hd / Ha : null; out('sv_Nb', NbRaw, 3);
+                const Nb = gv('sv_Nb_used') || (NbRaw ? Math.ceil(NbRaw) : null);
+                const f = gv('sv_f') || 0.5123;
+                const ef = phi ? Math.exp(f * phi) : null; out('sv_ef', ef, 4);
+                const dF = (Ha && n && d) ? 63025 * Ha / (n * d / 2) : null; out('sv_dF', dF, 2);
+                const T = dF ? dF * d / 2 : null; out('sv_T', T, 1);
+                const Kc = gv('sv_Kc');
+                const Fc = (Kc && V) ? Kc * Math.pow(V / 1000, 2) : null; out('sv_Fc', Fc, 2);
+                const Fi = (T && ef) ? (T / d) * (ef + 1) / (ef - 1) : null; out('sv_Fi', Fi, 2);
+                const F1 = (Fi !== null && Fc !== null) ? Fc + Fi * 2 * ef / (ef + 1) : null; out('sv_F1', F1, 2);
+                out('sv_F2', (F1 !== null && dF) ? F1 - dF : null, 2);
+                out('sv_nfs', (Ha && Nb && Hd) ? Ha * Nb / Hd : null, 3);
+                const Kb = gv('sv_Kb');
+                const T1 = (F1 !== null && Kb) ? F1 + Kb / d : null, T2 = (F1 !== null && Kb && D) ? F1 + Kb / D : null;
+                out('sv_T1', T1, 2); out('sv_T2', T2, 2);
+                const K = gv('sv_K'), b = gv('sv_b');
+                const NP = (K && b && T1 && T2) ? 1 / (Math.pow(K / T1, -b) + Math.pow(K / T2, -b)) : null;
+                out('sv_NP', NP, 0);
+                document.getElementById('sv_NP_note').textContent = NP ? (NP > 1e9 ? '> 10^9: report N_P > 10^9 (beyond the curve-fit range)' : 'passes') : '';
+                const NPuse = NP ? Math.min(NP, 1e9) : null;
+                out('sv_t', (NPuse && Lp && V) ? NPuse * Lp / (720 * V) : null, 0);
+            }
         }
 
         // Tab switching
@@ -1658,7 +1723,7 @@
 
             // Re-render MathJax
             if (typeof MathJax !== 'undefined') {
-                MathJax.typesetPromise().catch((err) => console.log(err));
+                safeTypeset().catch((err) => console.log(err));
             }
         }
 

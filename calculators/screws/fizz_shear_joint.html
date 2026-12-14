@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bolted Joints in Shear (Shigley 8-12)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #2c3e50; }
+  .wrap { max-width: 980px; margin: 0 auto; background: white; padding: 24px 28px 60px; min-height: 100vh; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #666; font-size: 13px; margin-bottom: 18px; }
+  .section { border: 1px solid #dfe6ee; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin-bottom: 10px; color: #34495e; }
+  .row { display: flex; align-items: center; gap: 10px; margin: 6px 0; flex-wrap: wrap; }
+  .row label { min-width: 300px; font-size: 14px; }
+  input[type=number] { width: 120px; padding: 5px 7px; border: 1px solid #ccd; border-radius: 4px; background: #fff; font-size: 14px; }
+  input.lookup { background: #fff9db; }
+  input.computed { background: #e6f7e9; border-color: #a7d7b0; }
+  .unit { color: #777; font-size: 13px; }
+  .note { font-size: 12.5px; color: #555; background: #f4f7fa; border-left: 3px solid #90a4ae; padding: 6px 10px; margin: 8px 0; }
+  .eq { font-family: Georgia, serif; font-size: 14px; margin: 6px 0 8px; color: #1f3a5a; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+  th, td { border: 1px solid #dfe6ee; padding: 4px 6px; text-align: right; }
+  th { background: #eef3f7; }
+  td input { width: 90px; }
+  tr.max td { background: #fff1f0; font-weight: 600; }
+  .ok { color: #1e7d32; font-weight: 600; } .bad { color: #c62828; font-weight: 600; }
+  button { padding: 6px 12px; border: 1px solid #b0bec5; border-radius: 4px; background: #eceff1; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bolted / Riveted Joints Loaded in Shear</h1>
+  <div class="sub">Shigley 8-12: primary + secondary shear on a bolt group, then bolt shear, bolt bearing, member bearing and member bending. White = given, yellow = table lookup, green = computed. Any consistent units (in, lbf, kpsi or mm, N, MPa).</div>
+
+  <div class="section">
+    <h2>1. Bolt pattern (coordinates of each bolt)</h2>
+    <div class="note">Enter bolt centres in any x-y frame. Leave unused rows blank. The centroid is found for you (equal bolt areas).</div>
+    <table id="bolts">
+      <thead><tr><th>Bolt</th><th>x</th><th>y</th><th>r from centroid</th><th>F′ primary</th><th>F″ secondary</th><th>F total</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>2. Applied load</h2>
+    <div class="row"><label>Load components P<sub>x</sub>, P<sub>y</sub>:</label><input type="number" id="Px" step="any" value="0"> <input type="number" id="Py" step="any"><span class="unit">force (downward = negative)</span></div>
+    <div class="row"><label>Point of application x<sub>P</sub>, y<sub>P</sub>:</label><input type="number" id="xP" step="any"> <input type="number" id="yP" step="any"><span class="unit">length</span></div>
+    <div class="row"><label>Centroid x̄, ȳ:</label><input type="number" id="xc" class="computed" readonly> <input type="number" id="yc" class="computed" readonly></div>
+    <div class="eq">M = (x<sub>P</sub> − x̄)P<sub>y</sub> − (y<sub>P</sub> − ȳ)P<sub>x</sub> &nbsp;&nbsp; F′ = P/n &nbsp;&nbsp; F″<sub>i</sub> = M r<sub>i</sub> / Σr<sup>2</sup> (perpendicular to r<sub>i</sub>)</div>
+    <div class="row"><label>Moment about centroid M:</label><input type="number" id="M" class="computed" readonly><span class="unit">force·length</span></div>
+    <div class="row"><label><strong>Largest bolt force F<sub>max</sub>:</strong></label><input type="number" id="Fmax" class="computed" readonly><span class="unit" id="Fmax_bolt"></span></div>
+  </div>
+
+  <div class="section">
+    <h2>3. Bolt and member properties</h2>
+    <div class="row"><label>Bolt diameter d (shear area uses d unless overridden):</label><input type="number" id="d" step="any"><span class="unit">length</span></div>
+    <div class="row"><label>Shear area A<sub>s</sub> override (optional, e.g. root area if threads in shear plane):</label><input type="number" id="As_override" step="any"></div>
+    <div class="row"><label>Number of shear planes per bolt:</label><input type="number" id="planes" step="1" value="1"></div>
+    <div class="row"><label>Member thickness t (thinnest member bearing on the bolt):</label><input type="number" id="t" step="any"><span class="unit">length</span></div>
+    <div class="row"><label>Bolt yield S<sub>y,bolt</sub> (Table 8-9 proof/yield):</label><input type="number" id="Sy_b" class="lookup" step="any"><span class="unit">stress</span></div>
+    <div class="row"><label>Member yield S<sub>y,member</sub> (Table A-20):</label><input type="number" id="Sy_m" class="lookup" step="any"><span class="unit">stress</span></div>
+    <div class="row"><label>Shear yield factor (S<sub>sy</sub> = k·S<sub>y</sub>):</label><input type="number" id="ksy" step="any" value="0.577"><span class="unit">0.577 distortion energy, 0.5 Tresca</span></div>
+    <div class="row"><label>Stress unit factor (force/area → stress unit):</label><input type="number" id="sf" step="any" value="1000"><span class="unit">1000 for lbf/in² → kpsi, 1 for N/mm² = MPa</span></div>
+  </div>
+
+  <div class="section">
+    <h2>4. Safety factors (using F<sub>max</sub>)</h2>
+    <div class="eq">Bolt shear: τ = F / (A<sub>s</sub>·planes), n = S<sub>sy</sub>/τ &nbsp;|&nbsp; Bearing: σ = −F/(d t), n = S<sub>y</sub>/σ</div>
+    <div class="row"><label>Bolt shear stress τ / n:</label><input type="number" id="tau" class="computed" readonly><input type="number" id="n_shear" class="computed" readonly></div>
+    <div class="row"><label>Bearing stress σ<sub>b</sub>:</label><input type="number" id="sig_b" class="computed" readonly></div>
+    <div class="row"><label>Bolt bearing n = S<sub>y,bolt</sub>/σ<sub>b</sub>:</label><input type="number" id="n_bb" class="computed" readonly></div>
+    <div class="row"><label>Member bearing n = S<sub>y,member</sub>/σ<sub>b</sub>:</label><input type="number" id="n_mb" class="computed" readonly></div>
+  </div>
+
+  <div class="section">
+    <h2>5. Member bending (at the critical bolt hole)</h2>
+    <div class="note">Draw the member's V/M diagram using the bolt forces from step 1 (for a cantilever bar: M<sub>max</sub> usually sits at the bolt nearest the load). The hole is removed from I.</div>
+    <div class="eq">I = b h³/12 − b d<sub>hole</sub>³/12 &nbsp;&nbsp; σ = M c / I &nbsp;&nbsp; n = S<sub>y,member</sub>/σ</div>
+    <div class="row"><label>Max member moment M<sub>member</sub>:</label><input type="number" id="Mm" step="any"><span class="unit">force·length</span></div>
+    <div class="row"><label>Bar thickness b, depth h:</label><input type="number" id="bb" step="any"> <input type="number" id="hh" step="any"></div>
+    <div class="row"><label>Hole diameter (blank = d):</label><input type="number" id="dh" step="any"></div>
+    <div class="row"><label>I (net):</label><input type="number" id="I" class="computed" readonly></div>
+    <div class="row"><label>σ = M c/I, c = h/2:</label><input type="number" id="sig_m" class="computed" readonly></div>
+    <div class="row"><label><strong>Member bending n:</strong></label><input type="number" id="n_bend" class="computed" readonly></div>
+  </div>
+  <button onclick="resetAll()">Reset</button>
+</div>
+<script>
+const NB = 6;
+const tb = document.querySelector('#bolts tbody');
+for (let i = 0; i < NB; i++) {
+  tb.insertAdjacentHTML('beforeend', `<tr id="r${i}"><td style="text-align:center">${String.fromCharCode(65+i)}</td>
+    <td><input type="number" id="bx${i}" step="any"></td><td><input type="number" id="by${i}" step="any"></td>
+    <td id="rr${i}"></td><td id="f1${i}"></td><td id="f2${i}"></td><td id="ft${i}"></td></tr>`);
+}
+const v = id => { const x = parseFloat(document.getElementById(id).value); return isNaN(x) ? null : x; };
+const put = (id, x, dp = 4) => { document.getElementById(id).value = (x === null || !isFinite(x)) ? '' : +x.toFixed(dp); };
+function calc() {
+  const pts = [];
+  for (let i = 0; i < NB; i++) { const x = v('bx'+i), y = v('by'+i); if (x !== null && y !== null) pts.push({i, x, y}); }
+  for (let i = 0; i < NB; i++) { ['rr','f1','f2','ft'].forEach(k => document.getElementById(k+i).textContent = ''); document.getElementById('r'+i).classList.remove('max'); }
+  const Px = v('Px') || 0, Py = v('Py') || 0, xP = v('xP'), yP = v('yP');
+  let Fmax = null, imax = -1;
+  if (pts.length) {
+    const n = pts.length;
+    const xc = pts.reduce((s, p) => s + p.x, 0) / n, yc = pts.reduce((s, p) => s + p.y, 0) / n;
+    put('xc', xc); put('yc', yc);
+    const M = (xP !== null && yP !== null) ? (xP - xc) * Py - (yP - yc) * Px : 0;
+    put('M', M, 3);
+    const sumr2 = pts.reduce((s, p) => s + (p.x-xc)**2 + (p.y-yc)**2, 0);
+    pts.forEach(p => {
+      const rx = p.x - xc, ry = p.y - yc, r = Math.hypot(rx, ry);
+      // primary: same direction as P, split evenly
+      const f1x = Px / n, f1y = Py / n;
+      // secondary: perpendicular to r, magnitude M r / sum r^2, direction of the applied moment (k x r)
+      const s = sumr2 > 0 ? M / sumr2 : 0;
+      const f2x = -s * ry, f2y = s * rx;
+      const fx = f1x + f2x, fy = f1y + f2y, F = Math.hypot(fx, fy);
+      document.getElementById('rr'+p.i).textContent = r.toFixed(4);
+      document.getElementById('f1'+p.i).textContent = Math.hypot(f1x, f1y).toFixed(2);
+      document.getElementById('f2'+p.i).textContent = (Math.abs(s) * r).toFixed(2);
+      document.getElementById('ft'+p.i).textContent = F.toFixed(2);
+      if (Fmax === null || F > Fmax) { Fmax = F; imax = p.i; }
+    });
+    if (imax >= 0) document.getElementById('r'+imax).classList.add('max');
+  } else { ['xc','yc','M'].forEach(id => put(id, null)); }
+  put('Fmax', Fmax, 2);
+  document.getElementById('Fmax_bolt').textContent = imax >= 0 ? 'bolt ' + String.fromCharCode(65+imax) : '';
+  const d = v('d'), t = v('t'), sf = v('sf') || 1, planes = v('planes') || 1, ksy = v('ksy') || 0.577;
+  const Syb = v('Sy_b'), Sym = v('Sy_m');
+  const As = v('As_override') || (d ? Math.PI * d * d / 4 : null);
+  const tau = (Fmax !== null && As) ? Fmax / (As * planes) / sf : null;
+  put('tau', tau, 3); put('n_shear', (tau && Syb) ? ksy * Syb / tau : null, 3);
+  const sb = (Fmax !== null && d && t) ? Fmax / (d * t) / sf : null;
+  put('sig_b', sb, 3);
+  put('n_bb', (sb && Syb) ? Syb / sb : null, 3);
+  put('n_mb', (sb && Sym) ? Sym / sb : null, 3);
+  const b = v('bb'), h = v('hh'), dh = v('dh') || d, Mm = v('Mm');
+  const I = (b && h) ? b * h**3 / 12 - (dh ? b * dh**3 / 12 : 0) : null;
+  put('I', I, 5);
+  const sm = (I && Mm !== null) ? Mm * (h / 2) / I / sf : null;
+  put('sig_m', sm, 3);
+  put('n_bend', (sm && Sym) ? Sym / Math.abs(sm) : null, 3);
+  try { const st = {}; document.querySelectorAll('input[type=number]:not([readonly])').forEach(e => st[e.id] = e.value); localStorage.setItem('shearJoint', JSON.stringify(st)); } catch (e) {}
+}
+function resetAll() { document.querySelectorAll('input[type=number]:not([readonly])').forEach(e => e.value = ''); document.getElementById('Px').value = 0; document.getElementById('planes').value = 1; document.getElementById('ksy').value = 0.577; document.getElementById('sf').value = 1000; try { localStorage.removeItem('shearJoint'); } catch (e) {} calc(); }
+document.addEventListener('input', calc);
+try { const st = JSON.parse(localStorage.getItem('shearJoint') || '{}'); Object.entries(st).forEach(([k, x]) => { const e = document.getElementById(k); if (e) e.value = x; }); } catch (e) {}
+calc();
+</script>
+</body>
+</html>
