@@ -391,6 +391,7 @@
                                 <option value="6x61">6×61 (50-74 wires/strand)</option>
                             </select>
                         </div>
+                        <div class="note">💡 <strong>Default:</strong> if the question doesn't specify, use <strong>6×19 IPS</strong> (improved plow steel), the general-purpose hoisting rope, with SF &asymp; 5 for general hoisting (9–11 for elevators). State the assumption in your answer.</div>
                     </div>
 
                     <div class="section">
@@ -521,6 +522,24 @@
                             <input type="number" id="min_breaking_force" step="any" oninput="syncAllInstances('min_breaking_force'); markAsUser('min_breaking_force'); calculate()">
                             <span class="hint">From <a href="#" onclick="goToPage(6)">Table 7-25</a></span>
                         </div>
+                        <div class="note">💡 <strong>Which column of Table 7-25?</strong><br>
+                            &bull; <strong>Fiber core</strong> (default): more flexible, cheaper; normal for light/general hoisting.<br>
+                            &bull; <strong>IWRC</strong> (steel core): stronger, resists crushing and heat; use for heavy loads, multi-layer drum winding, hot environments.<br>
+                            &bull; <strong>IPS</strong> (default): standard grade. <strong>XIP</strong>: about 10% stronger; use only if IPS isn't enough or the question says so.<br>
+                            If the question doesn't say, use <strong>fiber core, IPS</strong> and state it.</div>
+                        <div class="input-row">
+                            <label>Weight per foot w (Table 7-25) [lb/ft]:</label>
+                            <input type="number" id="rope_w_ft" step="any" oninput="ropeCheck()">
+                        </div>
+                        <div class="input-row">
+                            <label>Rope length [ft]:</label>
+                            <input type="number" id="rope_len_ft" step="any" oninput="ropeCheck()">
+                        </div>
+                        <div class="input-row">
+                            <label>Total rope weight = w &times; length [lb]:</label>
+                            <input type="number" id="rope_weight" class="computed" readonly>
+                            <span class="unit">add to the load if the rope hangs vertically</span>
+                        </div>
                         <div class="input-row">
                             <label>Service Factor (SF):</label>
                             <input type="number" id="SF_mott" step="any" oninput="syncAllInstances('SF_mott'); markAsUser('SF_mott'); calculate()">
@@ -547,6 +566,16 @@
                             </div>
                         </div>
                     </div>
+                        <div class="input-row">
+                            <label>Actual load on the rope [lb]:</label>
+                            <input type="number" id="rope_load_lb" step="any" oninput="ropeCheck()">
+                        </div>
+                        <div class="input-row">
+                            <label><strong>Check: actual SF = breaking force / load</strong>:</label>
+                            <input type="number" id="rope_SF_actual" class="computed" readonly>
+                            <span class="unit" id="rope_SF_note"></span>
+                        </div>
+                        <div class="note">Trial method: start with the smallest d (Table 7-19), look up its breaking force (Table 7-25), and check that the actual SF is at least the required SF. If not, try the next size up. Max working load in lb = tons &times; 2000.</div>
                 </div>
 
                 <!-- Method 2: Shigley -->
@@ -642,6 +671,16 @@
                                 <span>)</span>
                             </div>
                         </div>
+                        <div class="input-row">
+                            <label>Sheave material check (Shigley Table 17-26), rope class:</label>
+                            <select id="sheave_class" onchange="sheaveCheck()">
+                                <option value="6x7">6×7</option>
+                                <option value="6x19" selected>6×19</option>
+                                <option value="6x37">6×37</option>
+                                <option value="8x19">8×19</option>
+                            </select>
+                        </div>
+                        <div class="note" id="sheave_result">Enter F<sub>t</sub>, d and D above to get the bearing pressure; materials whose limit exceeds it are listed here.</div>
                     </div>
 
                     <div class="section">
@@ -1431,6 +1470,41 @@
                 safeTypeset();
             }
         });
-    </script>
+    
+        function ropeCheck() {
+            {
+                const w = parseFloat(document.getElementById('rope_w_ft').value), len = parseFloat(document.getElementById('rope_len_ft').value);
+                document.getElementById('rope_weight').value = (w > 0 && len > 0) ? (w * len).toFixed(2) : '';
+            }
+            const br = parseFloat(document.getElementById('min_breaking_force').value);
+            const sf = parseFloat(document.getElementById('SF_mott').value);
+            const load = parseFloat(document.getElementById('rope_load_lb').value);
+            const out = document.getElementById('rope_SF_actual'), note = document.getElementById('rope_SF_note');
+            if (br > 0 && load > 0) {
+                const n = br * 2000 / load;
+                out.value = n.toFixed(2);
+                note.textContent = sf ? (n >= sf ? `OK (≥ ${sf}), working load = ${(br * 2000 / sf).toFixed(0)} lb` : `too low (< ${sf}): try a bigger d`) : '';
+            } else { out.value = ''; note.textContent = ''; }
+        }
+        document.addEventListener('input', () => { try { ropeCheck(); } catch (e) {} });
+
+        function sheaveCheck() {
+            const lim = {
+                '6x7':  [150, 300, 550, 650, 1470],
+                '6x19': [250, 480, 900, 1100, 2400],
+                '6x37': [300, 585, 1075, 1325, 3000],
+                '8x19': [350, 680, 1260, 1550, 3500]
+            };
+            const names = ['Wood', 'Cast iron', 'Cast steel', 'Chilled cast iron', 'Manganese steel'];
+            const p = parseFloat(document.getElementById('P').value);
+            const cls = document.getElementById('sheave_class').value;
+            const box = document.getElementById('sheave_result');
+            if (!(p > 0)) { box.innerHTML = 'Enter F<sub>t</sub>, d and D above to get the bearing pressure; materials whose limit exceeds it are listed here.'; return; }
+            const rows = names.map((n, i) => `${lim[cls][i] >= p ? '✅' : '❌'} ${n}: ${lim[cls][i]} psi`).join('<br>');
+            const first = names.find((n, i) => lim[cls][i] >= p);
+            box.innerHTML = `p = ${p.toFixed(0)} psi. ${first ? '<strong>Cheapest OK: ' + first + '</strong>' : '<strong>None OK: use a bigger sheave D</strong>'}<br>` + rows;
+        }
+        document.addEventListener('input', () => { try { sheaveCheck(); } catch (e) {} });
+</script>
 </body>
 </html>

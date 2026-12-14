@@ -454,7 +454,7 @@
                             <div class="equation-latex">$$F_f = \mu F_w$$</div>
                             <div class="equation-inputs">
                                 <div class="var-input">
-                                    <label>F<sub>f</sub></label>
+                                    <label>F<sub>f</sub> (lb)</label>
                                     <input type="number" id="F_f_eq" step="any" oninput="syncAllInstances('F_f_eq'); markAsUser('F_f_eq'); calculate()">
                                 </div>
                                 <span>=</span>
@@ -464,7 +464,7 @@
                                 </div>
                                 <span>×</span>
                                 <div class="var-input">
-                                    <label>F<sub>w</sub></label>
+                                    <label>F<sub>w</sub> (lb)</label>
                                     <input type="number" id="F_w_eq1" step="any" oninput="syncAllInstances('F_w_eq1'); markAsUser('F_w_eq1'); calculate()">
                                 </div>
                             </div>
@@ -491,12 +491,12 @@
                                 <span>=</span>
                                 <span>(</span>
                                 <div class="var-input">
-                                    <label>v</label>
+                                    <label>v (ft/min)</label>
                                     <input type="number" id="v_eq" step="any" oninput="syncAllInstances('v_eq'); markAsUser('v_eq'); calculate()">
                                 </div>
                                 <span>² /</span>
                                 <div class="var-input">
-                                    <label>s</label>
+                                    <label>s (in)</label>
                                     <input type="number" id="s_eq" step="any" oninput="syncAllInstances('s_eq'); markAsUser('s_eq'); calculate()">
                                 </div>
                                 <span>) × 0.0000517</span>
@@ -515,12 +515,12 @@
                             <div class="equation-latex">$$F_a = F_w \cdot g$$</div>
                             <div class="equation-inputs">
                                 <div class="var-input">
-                                    <label>F<sub>a</sub></label>
+                                    <label>F<sub>a</sub> (lb)</label>
                                     <input type="number" id="F_a_eq" step="any" oninput="syncAllInstances('F_a_eq'); markAsUser('F_a_eq'); calculate()">
                                 </div>
                                 <span>=</span>
                                 <div class="var-input">
-                                    <label>F<sub>w</sub></label>
+                                    <label>F<sub>w</sub> (lb)</label>
                                     <input type="number" id="F_w_eq2" step="any" oninput="syncAllInstances('F_w_eq2'); markAsUser('F_w_eq2'); calculate()">
                                 </div>
                                 <span>×</span>
@@ -539,22 +539,22 @@
                             <div class="equation-latex">$$F = F_w + F_f + F_a$$</div>
                             <div class="equation-inputs">
                                 <div class="var-input">
-                                    <label>F</label>
+                                    <label>F (lb)</label>
                                     <input type="number" id="F_eq" step="any" oninput="syncAllInstances('F_eq'); markAsUser('F_eq'); calculate()">
                                 </div>
                                 <span>=</span>
                                 <div class="var-input">
-                                    <label>F<sub>w</sub></label>
+                                    <label>F<sub>w</sub> (lb)</label>
                                     <input type="number" id="F_w_eq3" step="any" oninput="syncAllInstances('F_w_eq3'); markAsUser('F_w_eq3'); calculate()">
                                 </div>
                                 <span>+</span>
                                 <div class="var-input">
-                                    <label>F<sub>f</sub></label>
+                                    <label>F<sub>f</sub> (lb)</label>
                                     <input type="number" id="F_f_eq2" step="any" oninput="syncAllInstances('F_f_eq2'); markAsUser('F_f_eq2'); calculate()">
                                 </div>
                                 <span>+</span>
                                 <div class="var-input">
-                                    <label>F<sub>a</sub></label>
+                                    <label>F<sub>a</sub> (lb)</label>
                                     <input type="number" id="F_a_eq2" step="any" oninput="syncAllInstances('F_a_eq2'); markAsUser('F_a_eq2'); calculate()">
                                 </div>
                             </div>
@@ -598,7 +598,7 @@
                         <div class="equation-latex">$$L_b = k \cdot L$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
-                                <label>L<sub>b</sub></label>
+                                <label>L<sub>b</sub> (in)</label>
                                 <input type="number" id="L_b_eq" step="any" oninput="syncAllInstances('L_b_eq'); markAsUser('L_b_eq'); calculate()">
                             </div>
                             <span>=</span>
@@ -608,7 +608,7 @@
                             </div>
                             <span>×</span>
                             <div class="var-input">
-                                <label>L</label>
+                                <label>L (in)</label>
                                 <input type="number" id="L_eq" step="any" oninput="syncAllInstances('L_eq'); markAsUser('L_eq'); calculate()">
                             </div>
                         </div>
@@ -648,22 +648,32 @@
                         <div class="equation-latex">$$d_{bore} = \sqrt{\frac{4F}{\pi P}}$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
-                                <label>d<sub>bore</sub></label>
+                                <label>d<sub>bore</sub> (in)</label>
                                 <input type="number" id="d_bore_eq" step="any" oninput="syncAllInstances('d_bore_eq'); markAsUser('d_bore_eq'); calculate()">
                             </div>
                             <span>=</span>
                             <span>√(4 ×</span>
                             <div class="var-input">
-                                <label>F</label>
+                                <label>F (lb)</label>
                                 <input type="number" id="F_eq2" step="any" oninput="syncAllInstances('F_eq2'); markAsUser('F_eq2'); calculate()">
                             </div>
                             <span>/ (π ×</span>
                             <div class="var-input">
-                                <label>P</label>
+                                <label>P (psi)</label>
                                 <input type="number" id="P_eq" step="any" oninput="syncAllInstances('P_eq'); markAsUser('P_eq'); calculate()">
                             </div>
                             <span>))</span>
                         </div>
+                    </div>
+
+                    <div class="note">The equation above is for <strong>pushing on the full piston face</strong> (regular extend). Other cases:</div>
+                    <div class="input-row">
+                        <label>Load is <strong>pulled</strong> (retract): d<sub>bore,min</sub> = &radic;(4F/(&pi;P) + d<sub>rod</sub>&sup2;):</label>
+                        <input type="number" id="d_bore_pull" class="computed" readonly><span class="unit">in (uses rod from Step 4)</span>
+                    </div>
+                    <div class="input-row">
+                        <label><strong>Regenerative</strong> extend: d<sub>rod,min</sub> = &radic;(4F/(&pi;P)):</label>
+                        <input type="number" id="d_rod_regen" class="computed" readonly><span class="unit">in (net area = rod area)</span>
                     </div>
 
                     <div class="note">
@@ -677,18 +687,18 @@
                             <div class="equation-latex">$$A_1 = \frac{\pi}{4}(d_{bore}^2 - d_{rod}^2)$$</div>
                             <div class="equation-inputs">
                                 <div class="var-input">
-                                    <label>A<sub>1</sub></label>
+                                    <label>A<sub>1</sub> (in²)</label>
                                     <input type="number" id="A_1_eq" step="any" oninput="syncAllInstances('A_1_eq'); markAsUser('A_1_eq'); calculate()">
                                 </div>
                                 <span>=</span>
                                 <span>(π/4) × ((</span>
                                 <div class="var-input">
-                                    <label>d<sub>bore</sub></label>
+                                    <label>d<sub>bore</sub> (in)</label>
                                     <input type="number" id="d_bore_eq2" step="any" oninput="syncAllInstances('d_bore_eq2'); markAsUser('d_bore_eq2'); calculate()">
                                 </div>
                                 <span>)² - (</span>
                                 <div class="var-input">
-                                    <label>d<sub>rod</sub></label>
+                                    <label>d<sub>rod</sub> (in)</label>
                                     <input type="number" id="d_rod_eq" step="any" oninput="syncAllInstances('d_rod_eq'); markAsUser('d_rod_eq'); calculate()">
                                 </div>
                                 <span>)²)</span>
@@ -699,13 +709,13 @@
                             <div class="equation-latex">$$A_2 = \frac{\pi}{4} d_{rod}^2$$</div>
                             <div class="equation-inputs">
                                 <div class="var-input">
-                                    <label>A<sub>2</sub></label>
+                                    <label>A<sub>2</sub> (in²)</label>
                                     <input type="number" id="A_2_eq" step="any" oninput="syncAllInstances('A_2_eq'); markAsUser('A_2_eq'); calculate()">
                                 </div>
                                 <span>=</span>
                                 <span>(π/4) × (</span>
                                 <div class="var-input">
-                                    <label>d<sub>rod</sub></label>
+                                    <label>d<sub>rod</sub> (in)</label>
                                     <input type="number" id="d_rod_eq3" step="any" oninput="syncAllInstances('d_rod_eq3'); markAsUser('d_rod_eq3'); calculate()">
                                 </div>
                                 <span>)²</span>
@@ -723,22 +733,22 @@
                             <div class="equation-latex" id="F_push_latex">$$F_{push} = P \times (A_1 + A_2)$$</div>
                             <div class="equation-inputs">
                                 <div class="var-input">
-                                    <label>F<sub>push</sub></label>
+                                    <label>F<sub>push</sub> (lb)</label>
                                     <input type="number" id="F_push_eq" step="any" oninput="syncAllInstances('F_push_eq'); markAsUser('F_push_eq'); calculate()">
                                 </div>
                                 <span>=</span>
                                 <div class="var-input">
-                                    <label>P</label>
+                                    <label>P (psi)</label>
                                     <input type="number" id="P_eq2" step="any" oninput="syncAllInstances('P_eq2'); markAsUser('P_eq2'); calculate()">
                                 </div>
                                 <span id="F_push_operator">× (</span>
                                 <div class="var-input" id="F_push_var1">
-                                    <label>A<sub>1</sub></label>
+                                    <label>A<sub>1</sub> (in²)</label>
                                     <input type="number" id="A_1_eq2" step="any" oninput="syncAllInstances('A_1_eq2'); markAsUser('A_1_eq2'); calculate()">
                                 </div>
                                 <span id="F_push_op2">+</span>
                                 <div class="var-input" id="F_push_var2">
-                                    <label>A<sub>2</sub></label>
+                                    <label>A<sub>2</sub> (in²)</label>
                                     <input type="number" id="A_2_eq2" step="any" oninput="syncAllInstances('A_2_eq2'); markAsUser('A_2_eq2'); calculate()">
                                 </div>
                                 <span>)</span>
@@ -749,17 +759,17 @@
                             <div class="equation-latex" id="F_pull_latex">$$F_{pull} = P \times A_1$$</div>
                             <div class="equation-inputs">
                                 <div class="var-input">
-                                    <label>F<sub>pull</sub></label>
+                                    <label>F<sub>pull</sub> (lb)</label>
                                     <input type="number" id="F_pull_eq" step="any" oninput="syncAllInstances('F_pull_eq'); markAsUser('F_pull_eq'); calculate()">
                                 </div>
                                 <span>=</span>
                                 <div class="var-input">
-                                    <label>P</label>
+                                    <label>P (psi)</label>
                                     <input type="number" id="P_eq3" step="any" oninput="syncAllInstances('P_eq3'); markAsUser('P_eq3'); calculate()">
                                 </div>
                                 <span>×</span>
                                 <div class="var-input">
-                                    <label>A<sub>1</sub></label>
+                                    <label>A<sub>1</sub> (in²)</label>
                                     <input type="number" id="A_1_eq3" step="any" oninput="syncAllInstances('A_1_eq3'); markAsUser('A_1_eq3'); calculate()">
                                 </div>
                             </div>
@@ -791,18 +801,18 @@
                         <div class="equation-latex" id="Q_push_latex">$$Q_{push} = \frac{\pi}{4} v_{push} d_{bore}^2 \times \frac{12}{231}$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
-                                <label>Q<sub>push</sub></label>
+                                <label>Q<sub>push</sub> (gpm)</label>
                                 <input type="number" id="Q_push_eq" step="any" oninput="syncAllInstances('Q_push_eq'); markAsUser('Q_push_eq'); calculate()">
                             </div>
                             <span>=</span>
                             <span>(π/4) ×</span>
                             <div class="var-input">
-                                <label>v<sub>push</sub></label>
+                                <label>v<sub>push</sub> (ft/min)</label>
                                 <input type="number" id="v_push_eq" step="any" oninput="syncAllInstances('v_push_eq'); markAsUser('v_push_eq'); calculate()">
                             </div>
                             <span id="Q_push_var_span">× (</span>
                             <div class="var-input" id="Q_push_var">
-                                <label>d<sub>bore</sub></label>
+                                <label>d<sub>bore</sub> (in)</label>
                                 <input type="number" id="d_bore_eq4" step="any" oninput="syncAllInstances('d_bore_eq4'); markAsUser('d_bore_eq4'); calculate()">
                             </div>
                             <span id="Q_push_end_span">)² × (12/231)</span>
@@ -813,23 +823,23 @@
                         <div class="equation-latex" id="Q_pull_latex">$$Q_{pull} = \frac{\pi}{4} v_{pull} (d_{bore}^2 - d_{rod}^2) \times \frac{12}{231}$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
-                                <label>Q<sub>pull</sub></label>
+                                <label>Q<sub>pull</sub> (gpm)</label>
                                 <input type="number" id="Q_pull_eq" step="any" oninput="syncAllInstances('Q_pull_eq'); markAsUser('Q_pull_eq'); calculate()">
                             </div>
                             <span>=</span>
                             <span>(π/4) ×</span>
                             <div class="var-input">
-                                <label>v<sub>pull</sub></label>
+                                <label>v<sub>pull</sub> (ft/min)</label>
                                 <input type="number" id="v_pull_eq" step="any" oninput="syncAllInstances('v_pull_eq'); markAsUser('v_pull_eq'); calculate()">
                             </div>
                             <span>× ((</span>
                             <div class="var-input">
-                                <label>d<sub>bore</sub></label>
+                                <label>d<sub>bore</sub> (in)</label>
                                 <input type="number" id="d_bore_eq5" step="any" oninput="syncAllInstances('d_bore_eq5'); markAsUser('d_bore_eq5'); calculate()">
                             </div>
                             <span>)² - (</span>
                             <div class="var-input">
-                                <label>d<sub>rod</sub></label>
+                                <label>d<sub>rod</sub> (in)</label>
                                 <input type="number" id="d_rod_eq2" step="any" oninput="syncAllInstances('d_rod_eq2'); markAsUser('d_rod_eq2'); calculate()">
                             </div>
                             <span>)²) × (12/231)</span>
@@ -840,18 +850,18 @@
                         <div class="equation-latex">$$Q = \max(Q_{push}, Q_{pull})$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
-                                <label>Q</label>
+                                <label>Q (gpm)</label>
                                 <input type="number" id="Q_eq" step="any" oninput="syncAllInstances('Q_eq'); markAsUser('Q_eq'); calculate()">
                             </div>
                             <span>=</span>
                             <span>max(</span>
                             <div class="var-input">
-                                <label>Q<sub>push</sub></label>
+                                <label>Q<sub>push</sub> (gpm)</label>
                                 <input type="number" id="Q_push_eq2" step="any" oninput="syncAllInstances('Q_push_eq2'); markAsUser('Q_push_eq2'); calculate()">
                             </div>
                             <span>,</span>
                             <div class="var-input">
-                                <label>Q<sub>pull</sub></label>
+                                <label>Q<sub>pull</sub> (gpm)</label>
                                 <input type="number" id="Q_pull_eq2" step="any" oninput="syncAllInstances('Q_pull_eq2'); markAsUser('Q_pull_eq2'); calculate()">
                             </div>
                             <span>)</span>
@@ -871,18 +881,18 @@
                         <div class="equation-latex">$$d_p = \sqrt{\frac{4Q}{\pi v} \cdot \frac{231}{720}}$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
-                                <label>d<sub>p</sub></label>
+                                <label>d<sub>p</sub> (in)</label>
                                 <input type="number" id="d_pipe_min_eq" step="any" oninput="syncAllInstances('d_pipe_min_eq'); markAsUser('d_pipe_min_eq'); calculate()">
                             </div>
                             <span>=</span>
                             <span>√((4 ×</span>
                             <div class="var-input">
-                                <label>Q</label>
+                                <label>Q (gpm)</label>
                                 <input type="number" id="Q_eq" step="any" oninput="syncAllInstances('Q_eq'); markAsUser('Q_eq'); calculate()">
                             </div>
                             <span>/ (π ×</span>
                             <div class="var-input">
-                                <label>v</label>
+                                <label>v (ft/s)</label>
                                 <input type="number" id="v_pipe_max_eq" step="any" oninput="syncAllInstances('v_pipe_max_eq'); markAsUser('v_pipe_max_eq'); calculate()">
                             </div>
                             <span>)) × 231/720)</span>
@@ -928,17 +938,17 @@
                         <div class="equation-latex">$$HP = \frac{Q \cdot P}{1714 \cdot \eta}$$</div>
                         <div class="equation-inputs">
                             <div class="var-input">
-                                <label>HP</label>
+                                <label>HP (hp)</label>
                                 <input type="number" id="HP_required_eq" step="any" oninput="syncAllInstances('HP_required_eq'); markAsUser('HP_required_eq'); calculate()">
                             </div>
                             <span>=</span>
                             <div class="var-input">
-                                <label>Q</label>
+                                <label>Q (gpm)</label>
                                 <input type="number" id="Q_eq2" step="any" oninput="syncAllInstances('Q_eq2'); markAsUser('Q_eq2'); calculate()">
                             </div>
                             <span>×</span>
                             <div class="var-input">
-                                <label>P</label>
+                                <label>P (psi)</label>
                                 <input type="number" id="P_eq2" step="any" oninput="syncAllInstances('P_eq2'); markAsUser('P_eq2'); calculate()">
                             </div>
                             <span>/ (1714 ×</span>
@@ -1381,6 +1391,8 @@
             // Step 5: Calculated bore diameter
             const d_bore_calc = P !== 0 ? Math.sqrt((4 * F) / (Math.PI * P)) : 0;
             document.getElementById('d_bore_eq').value = d_bore_calc.toFixed(4);
+            document.getElementById('d_bore_pull').value = (P && d_rod) ? Math.sqrt(4 * F / (Math.PI * P) + d_rod * d_rod).toFixed(4) : '';
+            document.getElementById('d_rod_regen').value = P ? d_bore_calc.toFixed(4) : '';
 
             // Piston areas
             const A_1 = (Math.PI / 4) * (d_bore * d_bore - d_rod * d_rod);

@@ -429,6 +429,7 @@
 
                     <div class="subsection config-a">
                         <h3>Configuration (a) Dimensions</h3>
+                        <div class="note">t₁, t₂ = thicknesses of the two parts clamped between bolt head and nut (grip l = t₁ + t₂). If only one part is clamped (e.g. a cylinder held by tie rods), split its length any way, e.g. 20 in → t₁ = 10, t₂ = 10. Only the sum matters for k<sub>b</sub>. Add end-cap/washer thickness to l if given.</div>
                         <div class="input-row">
                             <label>Top Plate Thickness (t₁):</label>
                             <input type="number" id="t1" step="any" oninput="syncAllInstances('t1'); markAsUser('t1'); calculate()">
@@ -444,6 +445,27 @@
                             <input type="number" id="H" step="any" oninput="syncAllInstances('H'); markAsUser('H'); calculate()">
                             <span class="unit" id="unit_H">in</span>
                         </div>
+                        <div class="input-row">
+                            <label>Nut lookup (Shigley Table A-31, regular hex):</label>
+                            <select id="nut_pick" onchange="pickNut()">
+                                <option value="">-- bolt size --</option>
+                                <option value="0.21875">1/4 in → H = 7/32</option>
+                                <option value="0.265625">5/16 in → H = 17/64</option>
+                                <option value="0.328125">3/8 in → H = 21/64</option>
+                                <option value="0.375">7/16 in → H = 3/8</option>
+                                <option value="0.4375">1/2 in → H = 7/16</option>
+                                <option value="0.484375">9/16 in → H = 31/64</option>
+                                <option value="0.546875">5/8 in → H = 35/64</option>
+                                <option value="0.640625">3/4 in → H = 41/64</option>
+                                <option value="0.75">7/8 in → H = 3/4</option>
+                                <option value="0.859375">1 in → H = 55/64</option>
+                                <option value="0.96875">1-1/8 in → H = 31/32</option>
+                                <option value="1.0625">1-1/4 in → H = 1-1/16</option>
+                                <option value="1.171875">1-3/8 in → H = 1-11/64</option>
+                                <option value="1.28125">1-1/2 in → H = 1-9/32</option>
+                            </select>
+                        </div>
+                        <div class="note">H = nut height (thickness). Not usually given: look it up for your bolt size. It only sets bolt length L &gt; l + H (rounded up to the next 1/4 in).</div>
 
                         <!-- Grip Length Equation for Config A -->
                         <div class="equation-block">
@@ -694,7 +716,10 @@
                         <span class="unit" id="unit_At">in²</span>
                     </div>
                     <div class="note">
-                        📋 Look up A<sub>t</sub> from Table 8-1 (metric) or 8-2 (UNC/UNF) based on d and thread type
+                        📋 Look up A<sub>t</sub> from Table 8-1 (metric) or 8-2 (UNC/UNF) based on d and thread type<br>
+                        • UNC = Unified National <b>Coarse</b>, UNF = Unified National <b>Fine</b> (e.g. ¼″-20 UNC: A<sub>t</sub> = 0.0318 in²).<br>
+                        • Metric: the number after M is the d row (M10 → 10). "M10" with no pitch written = <b>coarse</b> pitch (1.5 mm, A<sub>t</sub> = 58.0 mm²). "M10 × 1.25" = the pitch shown → fine column (A<sub>t</sub> = 61.2 mm²).<br>
+                        • Not stated at all → assume coarse.
                     </div>
 
                     <div class="input-row">
@@ -2403,6 +2428,13 @@
                 safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
-    </script>
+    
+        function pickNut() {
+            const v = document.getElementById('nut_pick').value;
+            if (!v) return;
+            const e = document.getElementById('H'); e.value = v;
+            e.dispatchEvent(new Event('input', {bubbles: true}));
+        }
+</script>
 </body>
 </html>
