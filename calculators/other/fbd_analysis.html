@@ -136,6 +136,7 @@
             flex-direction: column;
             border-left: 3px solid #3498db;
             position: relative;
+            overflow-y: auto;
         }
         .resize-handle {
             position: absolute;
@@ -225,8 +226,8 @@
             background: #c82333;
         }
         .points-container {
-            flex: 1;
-            overflow-y: auto;
+            flex: 0 0 auto;
+            min-height: 200px;
             padding: 15px;
         }
         .point-card {
@@ -383,6 +384,7 @@
             display: none;
         }
         .legend {
+            flex-shrink: 0;
             padding: 15px;
             background: #f8f9fa;
             border-top: 2px solid #dee2e6;
@@ -418,6 +420,8 @@
             color: #495057;
         }
     </style>
+    <script>window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };</script>
+    <script src="../lib/mathjax/es5/tex-mml-svg.js" async></script>
 </head>
 <body>
     <div class="container">
@@ -428,9 +432,11 @@
                     <button class="canvas-tab active" onclick="switchCanvasTab('fbd')">Free Body Diagram</button>
                     <button class="canvas-tab" onclick="switchCanvasTab('shear')">Shear Diagrams</button>
                     <button class="canvas-tab" onclick="switchCanvasTab('moment')">Moment Diagrams</button>
+                    <button class="canvas-tab" onclick="switchCanvasTab('eq')">Equations</button>
                 </div>
                 <div class="canvas-wrapper">
                     <canvas id="mainCanvas"></canvas>
+                    <div id="eqPanel" style="display:none;padding:16px 20px;font-size:15px;line-height:1.5;color:#2c3e50;overflow-x:auto"></div>
                     <div class="tooltip" id="canvasTooltip" style="display: none;"></div>
                 </div>
                 <div class="position-lookup" id="positionLookup">
@@ -451,6 +457,21 @@
         <div class="controls-column" id="controlsColumn">
             <div class="resize-handle" id="resizeHandle"></div>
             <h1>FBD & Shear/Moment Analysis</h1>
+        <div style="background:#fff8e1;border-left:4px solid #f39c12;padding:10px 14px;margin:10px 0;font-size:14px;line-height:1.6">
+            <strong>Shaft problem? Do this first.</strong><br>
+            <b>Directions:</b> Fx = along the shaft (axial). Fy = up/down (+ up). Fz = sideways (+ toward the side you call positive).<br><b>Moments:</b> right-hand rule: thumb along the + axis, fingers curl = + direction. Mx = twist about the shaft (torque). A force in Fy bends the shaft about z (Mz); a force in Fz bends it about y (My).<br> Positions: only x along the shaft (pick an origin, usually the first bearing = 0).<br><br>
+            <b>Spur gear</b> (values from <i>fizz_shafts_keys</i> Step 2): W<sub>t</sub>, W<sub>r</sub>. No axial.<br>
+            &nbsp;&nbsp;• W<sub>r</sub> pushes this gear <b>straight away from the other gear</b> (toward its own centre).<br>
+            &nbsp;&nbsp;• W<sub>t</sub> pushes <b>sideways, 90° to W<sub>r</sub></b>: driven gear → same way it spins; driving gear → against its spin. Spin not given → pick one and state it.<br>
+            &nbsp;&nbsp;• Other gear above/below → W<sub>r</sub> in Fy, W<sub>t</sub> in Fz. Beside it → W<sub>r</sub> in Fz, W<sub>t</sub> in Fy. At an angle → split with the mesh angle on <i>fizz_shafts_keys</i>.<br>
+            <b>Helical / bevel gear:</b> same as spur, plus axial W<sub>a</sub> in Fx, and the moment W<sub>a</sub>·r (r = pitch radius): <b>W<sub>r</sub> in Fy → put W<sub>a</sub>·r in Mz</b>; W<sub>r</sub> in Fz → put it in My. (Planes pair up as Fy↔Mz and Fz↔My.)<br>
+            <b>V-belt / flat belt:</b> one force F<sub>shaft</sub> (≈1.5·T/r V-belt, ≈2·T/r flat), pulling toward the other pulley along the belt. No axial. At an angle θ from horizontal → Fz = F·cosθ, Fy = F·sinθ (<i>fizz_shafts_keys</i> splits it).<br>
+            <b>Chain sprocket:</b> one force T/r toward the other sprocket. No axial. Split like a belt if angled.<br>
+            <b>Torque:</b> type it into <b>Mx</b> yourself: <b>+T</b> at the part where power comes in, <b>−T</b> where it goes out (T from <i>fizz_shafts_keys</i> Step 1). It is r × F (e.g. W<sub>t</sub>·r for a gear, (F<sub>1</sub>−F<sub>2</sub>)·r for a belt), but this page puts every force on the shaft centre line, so it can't see the radius and won't make the torque for you. Needed for the torque (Mx) diagram; it doesn't change the reactions.<br><br>
+            <b>Bearings:</b> hold force, not moment → tick Unknown on <b>Fy and Fz only</b>. A bearing can't apply its own pure moment (no new M unknown), but its <b>force</b> still makes a moment (force × distance) about other points; the page includes that automatically when it solves. If there is an axial force, also tick Fx on <b>one</b> bearing only (the thrust bearing).<br>
+            <b>Fixed / clamped support</b> (welded, cantilever): holds forces and moments in all directions → tick Fx, Fy, Fz, My, Mz (and Mx if it stops twisting).<br>
+            Leave My, Mz empty everywhere else: the bending moments come out of Generate Diagrams.
+        </div>
 
             <div class="toolbar">
                 <button class="btn-add" onclick="addPoint()">+ Add Point</button>
@@ -944,6 +965,7 @@
 
             renderPoints();
             draw();
+            if (currentTab === 'eq') renderEquations();
             showSuccess('Reactions solved successfully! Click "Generate Diagrams" to see shear and moment diagrams.');
         }
 
@@ -1113,6 +1135,9 @@
             currentTab = tab;
             document.querySelectorAll('.canvas-tab').forEach(t => t.classList.remove('active'));
             event.target.classList.add('active');
+            const eqp = document.getElementById('eqPanel'), cv = document.getElementById('mainCanvas');
+            if (tab === 'eq') { cv.style.display = 'none'; eqp.style.display = 'block'; renderEquations(); return; }
+            cv.style.display = 'block'; eqp.style.display = 'none';
             resizeCanvas(); // Resize canvas for proper height based on tab
         }
 
@@ -1657,6 +1682,72 @@
         resizeCanvas();
         initResizeHandle();
         initCanvasTooltip();
-    </script>
+    
+        // ---------- Equations tab: write out the equilibrium equations ----------
+        function renderEquations() {
+            const panel = document.getElementById('eqPanel');
+            const pts = [...points].sort((p, q) => p.x - q.x);
+            if (!pts.length) { panel.innerHTML = '<p>Add points first.</p>'; return; }
+            const name = i => String.fromCharCode(65 + i);
+            const num = v => { const r = +(+v).toFixed(2); return (r < 0 ? '(' + r + ')' : '' + r); };
+            const fmt = v => +(+v).toFixed(2);
+            const solvedAny = pts.some(p => Object.values(p.isComputed || {}).some(Boolean));
+            const pendingAny = pts.some(p => Object.values(p.isUnknown || {}).some(Boolean));
+            const sym = (i, comp) => {
+                const ax = comp.slice(1).toLowerCase();
+                return (comp[0] === 'F' ? 'F' : 'M') + '_{' + name(i) + ',' + ax + '}';
+            };
+            // term for a force/moment at point i: unknown → symbol, known → number
+            const term = (p, i, kind, comp) => {
+                const raw = kind === 'F' ? p.forces[comp] : p.moments[comp];
+                const unk = (p.isUnknown && p.isUnknown[comp]) || (p.isComputed && p.isComputed[comp]);
+                if (unk) return { s: sym(i, comp), unk: true, val: raw };
+                const v = parseFloat(raw);
+                if (!v) return null;
+                return { s: num(v), unk: false, val: v };
+            };
+            const join = arr => arr.length ? arr.join(' + ') : '0';
+            const results = [];
+            let html = '<p style="margin:0 0 8px"><b>Equilibrium</b> (moments taken about x = 0, right-hand rule). Points named in order of x: ' +
+                pts.map((p, i) => name(i) + ' (x = ' + fmt(p.x) + ')').join(', ') + '.</p>';
+            if (!solvedAny && pendingAny) html += '<p style="color:#b9770e;margin:0 0 8px">Click <b>Solve Reactions</b> to fill in the answers.</p>';
+
+            const forceEq = (comp, label) => {
+                const ts = []; pts.forEach((p, i) => { const t = term(p, i, 'F', comp); if (t) { ts.push(t.s); if (t.unk) results.push([sym(i, comp), t.val]); } });
+                if (!ts.length) return '<div>\\(\\sum F_' + label + ' = 0\\): no ' + label + '-forces.</div>';
+                return '$$\\sum F_' + label + ' = 0:\\quad ' + join(ts) + ' = 0$$';
+            };
+            // Mz from Fy: + x·Fy ; My from Fz: − x·Fz ; plus applied moments
+            const momentEq = (mcomp, fcomp, sign, label) => {
+                const ts = [];
+                pts.forEach((p, i) => {
+                    const t = term(p, i, 'F', fcomp);
+                    if (t && p.x !== 0) ts.push((sign < 0 ? '-' : '') + '(' + fmt(p.x) + ')' + (t.unk ? t.s : '\\,' + num(t.val)));
+                    const m = term(p, i, 'M', mcomp);
+                    if (m) { ts.push(m.s); if (m.unk) results.push([sym(i, mcomp), m.val]); }
+                });
+                if (!ts.length) return '<div>\\(\\sum M_' + label + ' = 0\\): nothing in this plane.</div>';
+                return '$$\\sum M_' + label + ' = 0:\\quad ' + join(ts).replace(/\+ -/g, '- ') + ' = 0$$';
+            };
+            const torqueEq = () => {
+                const ts = []; pts.forEach((p, i) => { const m = term(p, i, 'M', 'Mx'); if (m) { ts.push(m.s); if (m.unk) results.push([sym(i, 'Mx'), m.val]); } });
+                if (!ts.length) return '<div>\\(\\sum M_x = 0\\): no torques entered.</div>';
+                return '$$\\sum M_x = 0 \\;(\\text{torque}):\\quad ' + join(ts) + ' = 0$$';
+            };
+            html += '<h4 style="margin:10px 0 2px">Forces</h4>' + forceEq('Fx', 'x') + forceEq('Fy', 'y') + forceEq('Fz', 'z');
+            html += '<h4 style="margin:10px 0 2px">Moments about x = 0</h4>' +
+                '<div style="font-size:13px;color:#666">A force F<sub>y</sub> at distance x makes M<sub>z</sub> = +x·F<sub>y</sub>; a force F<sub>z</sub> makes M<sub>y</sub> = −x·F<sub>z</sub>.</div>' +
+                momentEq('Mz', 'Fy', +1, 'z') + momentEq('My', 'Fz', -1, 'y') + torqueEq();
+            const seen = new Set(); const res = results.filter(r => { if (seen.has(r[0])) return false; seen.add(r[0]); return true; });
+            if (res.length && solvedAny) {
+                html += '<h4 style="margin:10px 0 2px">Solution</h4>$$' + res.map(r => r[0] + ' = ' + (r[1] === '' || r[1] == null ? '?' : fmt(r[1]))).join(',\\quad ') + '$$';
+                const R = {}; pts.forEach((p, i) => { const fy = parseFloat(p.forces.Fy) || 0, fz = parseFloat(p.forces.Fz) || 0; if ((p.isComputed.Fy || p.isComputed.Fz)) R[name(i)] = Math.sqrt(fy * fy + fz * fz); });
+                const ks = Object.keys(R);
+                if (ks.length) html += '$$' + ks.map(k => 'R_' + k + ' = \\sqrt{F_{' + k + ',y}^2 + F_{' + k + ',z}^2} = ' + fmt(R[k])).join(',\\quad ') + '$$';
+            }
+            panel.innerHTML = html;
+            if (window.MathJax && MathJax.typesetPromise) { MathJax.typesetClear && MathJax.typesetClear([panel]); MathJax.typesetPromise([panel]).catch(() => {}); }
+        }
+</script>
 </body>
 </html>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fasteners/Bolts Design Calculator (Fizz)</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+    <script src="../lib/mathjax/es5/tex-mml-svg.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -790,7 +790,12 @@
                     <h2>Step 3: Determine Member Stiffness</h2>
 
                     <div class="subsection">
-                        <h3>Understanding Frustum Variables (D, d, t)</h3>
+                        <div class="note" style="border-left:4px solid #e67e22">
+                        <strong>Which method?</strong><br>
+                        • <b>Frustum (cone), default:</b> bolt goes through plates/flanges that extend well past the bolt head (e.g. two plates bolted together). The squeeze spreads out from under the head at about 30° like a cone. Use the section below.<br>
+                        • <b>k = AE/L (uniform member):</b> the clamped part is a tube, sleeve or spacer whose whole cross-section takes the load. Clues: "compressed uniformly", a cylinder held by tie rods, a sleeve around the bolt. Skip the frustum and use the <i>Uniform member helper</i> above the k<sub>m</sub> box (divide by the number of bolts sharing it).
+                    </div>
+                    <h3>Understanding Frustum Variables (D, d, t)</h3>
                         <div class="note">
                             📋 Calculate k separately for each section (top washer, top plate, bottom plate, bottom washer), then combine in series.
                         </div>
@@ -859,7 +864,7 @@
                     </div>
 
                     <div class="input-row">
-                        <label>Grip Length for Frustum (t<sub>f</sub>):</label>
+                        <label>Frustum (cone) thickness t<sub>f</sub> (part of grip l this cone covers):</label>
                         <input type="number" id="tf" step="any" oninput="syncAllInstances('tf'); markAsUser('tf'); calculate()">
                         <span class="unit" id="unit_tf">in</span>
                         <span class="hint">Use l/2 for symmetric joint, or full thickness for one side</span>
@@ -908,6 +913,9 @@
                     </div>
                     
                     <div class="note">
+                        💡 Symmetric joint, same material: two identical frustums in series, each t = l/2, so k<sub>m</sub> = k/2 (not 2k).
+                    </div>
+                    <div class="note">
                         <strong>Series combination helper:</strong> compute k for each frustum above (change D, t<sub>f</sub>, E<sub>m</sub> each time) and type them here. Blank boxes are ignored.
                     </div>
                     <div class="input-row">
@@ -922,14 +930,51 @@
                         <input type="number" id="km_series" class="computed" readonly step="any">
                         <span class="unit">same units as k</span>
                     </div>
+                    <div class="note">
+                        <strong>Uniform member helper (no frustum):</strong> use when the question says the member is "compressed uniformly", e.g. a cylinder tube or sleeve clamped by tie rods. The whole ring is a bar spring: k = A·E/L, shared by n bolts.<br>
+                        A = π/4 (OD² − ID²). If OD (wall thickness) is not given, assume one and state it.
+                    </div>
+                    <div class="input-row">
+                        <label>Member outer diameter OD:</label>
+                        <input type="number" id="um_OD" step="any" oninput="calculate()" placeholder="e.g. 1.875 (assumed wall)">
+                        <span class="unit">in (or mm)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Member inner diameter ID (bore):</label>
+                        <input type="number" id="um_ID" step="any" oninput="calculate()" placeholder="e.g. 1.375">
+                        <span class="unit">in (or mm)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Member Young's modulus E:</label>
+                        <input type="number" id="um_E" step="any" oninput="calculate()" placeholder="steel 30000000 psi">
+                        <span class="unit">psi (or MPa)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Member length L (squeezed length):</label>
+                        <input type="number" id="um_L" step="any" oninput="calculate()" placeholder="e.g. 20">
+                        <span class="unit">in (or mm)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Number of bolts n sharing the member:</label>
+                        <input type="number" id="um_n" step="any" oninput="calculate()" placeholder="e.g. 4">
+                        <span class="unit">bolts</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Wall area A = π/4 (OD² − ID²):</label>
+                        <input type="number" id="um_A" class="computed" readonly step="any">
+                        <span class="unit">in² (or mm²)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>k<sub>m</sub> per bolt = A·E / (L·n):</label>
+                        <input type="number" id="km_uniform" class="computed" readonly step="any">
+                        <span class="unit">lbf/in (or N/mm) → goes into k<sub>m</sub> below</span>
+                    </div>
                     <div class="input-row">
                         <label><strong>Member Stiffness (k<sub>m</sub>):</strong></label>
                         <input type="number" id="km" class="lookup" step="any" oninput="syncAllInstances('km'); markAsUser('km'); calculate()">
                         <span class="unit" id="unit_km">lbf/in</span>
                     </div>
-                    <div class="note">
-                        💡 Symmetric joint, same material: two identical frustums in series, each t = l/2, so k<sub>m</sub> = k/2 (not 2k). If k<sub>m</sub> is left blank, the series result is used, otherwise the single-cone k.
-                    </div>
+                    
                 </div>
 
                 <!-- SAFETY FACTORS SECTION -->
@@ -941,6 +986,17 @@
 
                     <div class="subsection">
                         <h3>Loading</h3>
+                        <div class="note">Pressure vessel / cylinder cap? P<sub>tot</sub> = pressure × area the pressure acts on (usually the bore, π/4·D<sub>bore</sub>²). Fill these two to get P<sub>tot</sub>, or type P<sub>tot</sub> directly if a force is given.</div>
+                        <div class="input-row">
+                            <label>Pressure p:</label>
+                            <input type="number" id="pv_p" step="any" oninput="pressLoad()">
+                            <span class="unit">psi (or MPa)</span>
+                        </div>
+                        <div class="input-row">
+                            <label>Bore / gasket diameter the pressure acts on:</label>
+                            <input type="number" id="pv_D" step="any" oninput="pressLoad()">
+                            <span class="unit">in (or mm)</span>
+                        </div>
                         <div class="input-row">
                             <label>Total Load (P<sub>tot</sub>):</label>
                             <input type="number" id="Ptot" step="any" oninput="syncAllInstances('Ptot'); markAsUser('Ptot'); calculate()">
@@ -1003,6 +1059,16 @@
                 <!-- Preload and Torque -->
                 <div class="section">
                     <h2>Preload and Torque</h2>
+                    <div class="note">
+                        <strong>Which preload option?</strong><br>
+                        • <b>Given (Direct Input):</b> the question states F<sub>i</sub> as a force (e.g. "preload of 5 kN"). Type it in.<br>
+                        • <b>Percentage of Proof:</b> the question says "tightened to X% of proof strength/load" → F<sub>i</sub> = (X/100)·A<sub>t</sub>·S<sub>p</sub>.<br>
+                        • <b>Shigley Recommendation:</b> preload not given at all (or "choose a preload"). Then pick:<br>
+                        &nbsp;&nbsp;– <b>Non-permanent (reused):</b> the bolts will be removed later for service/repair (cylinders, covers, machine parts). F<sub>i</sub> = 0.75·A<sub>t</sub>·S<sub>p</sub>. <i>Default if not stated.</i><br>
+                        &nbsp;&nbsp;– <b>Permanent:</b> never taken apart (structural joints, "permanent connection"). F<sub>i</sub> = 0.90·A<sub>t</sub>·S<sub>p</sub>.<br>
+                        If the question doesn't say, write your assumption (e.g. "assume reusable, F<sub>i</sub> = 0.75A<sub>t</sub>S<sub>p</sub>").<br>
+                        <b>Torque</b> T = K·F<sub>i</sub>·d: only if asked. K = 0.2 if unspecified (as-received/unlubricated), from the torque factor table. About 1000 lbf·in is "very high" for a hand wrench.
+                    </div>
 
                     <div class="input-row">
                         <label>Preload Specification:</label>
@@ -1340,6 +1406,17 @@
                             </div>
                         </div>
                         <div id="n0_check" class="hidden"></div>
+                        <div class="note">n<sub>0</sub> is also the <b>factor of safety against leakage</b> (gasketed/pressure joints leak when the members separate). <b>Pressure (or load) for separation</b> = n<sub>0</sub> × working pressure (or n<sub>0</sub> × P per bolt).</div>
+                        <div class="input-row">
+                            <label>Load per bolt at separation P<sub>sep</sub> = n<sub>0</sub>·P:</label>
+                            <input type="number" id="P_sep" class="computed" readonly step="any">
+                            <span class="unit">lbf (or kN)</span>
+                        </div>
+                        <div class="input-row">
+                            <label>Pressure at separation p<sub>sep</sub> = n<sub>0</sub>·p:</label>
+                            <input type="number" id="p_sep" class="computed" readonly step="any">
+                            <span class="unit">psi (or MPa), uses pressure p from Loading</span>
+                        </div>
                     </div>
                 </div>
 
@@ -1354,6 +1431,12 @@
                             <option value="reversed">Fully Reversed</option>
                         </select>
                         <span class="unit"></span>
+                    </div>
+                    <div class="note">
+                        <strong>Repeated or fully reversed?</strong><br>
+                        • <b>Repeated (0 to P):</b> the load goes from zero up to P and back, never changing direction. E.g. pressure cycling 0 → p → 0, a load applied and removed. <i>Most bolt problems.</i> Bolt stress goes F<sub>i</sub> → F<sub>i</sub>+CP → F<sub>i</sub>.<br>
+                        • <b>Fully reversed (+P to −P):</b> the external load swings equally both ways (push then pull). Only pick this if the question says "fully reversed" or "±P".<br>
+                        Either way the bolt stays in tension, because the preload keeps it stretched.
                     </div>
 
                     <div class="subsection load-reversed hidden">
@@ -1510,6 +1593,10 @@
                             </div>
                         </div>
 
+                        <div class="note"><strong>Other fatigue safety factors (only if the question names them):</strong> same inputs as Goodman, different failure curve. Gerber and ASME-elliptic are less conservative than Goodman. Overproof is the factor against the bolt reaching proof strength.</div>
+                        <div class="equation-latex">$$n_{f,\text{Gerber}} = \frac{S_{ut}\sqrt{S_{ut}^2 + 4S_e(S_e+\sigma_i)} - S_{ut}^2 - 2\sigma_i S_e}{2\sigma_a S_e}$$</div>
+                        <div class="equation-latex">$$n_{f,\text{ASME}} = \frac{S_e}{\sigma_a\,(S_p^2+S_e^2)}\left(S_p\sqrt{S_p^2+S_e^2-\sigma_i^2} - \sigma_i S_e\right)$$</div>
+                        <div class="equation-latex">$$n_{\text{proof}} = \frac{S_p - \sigma_i}{2\sigma_a}$$</div>
                         <div class="input-row">
                             <label>Gerber n<sub>f</sub> (constant P, Shigley 8-46):</label>
                             <input type="number" id="nf_gerber" class="computed" readonly step="any"><span class="unit">-</span>
@@ -2045,7 +2132,14 @@
             ['ks1','ks2','ks3','ks4'].forEach(id => { const v = parseFloat(document.getElementById(id).value); if (v > 0) { invSum += 1 / v; nks++; } });
             const km_series = nks ? 1 / invSum : 0;
             document.getElementById('km_series').value = km_series ? km_series.toFixed(2) : '';
-            const km = parseFloat(document.getElementById('km').value) || km_series || km_calc;
+            const umOD = parseFloat(document.getElementById('um_OD').value) || 0, umID = parseFloat(document.getElementById('um_ID').value) || 0;
+            const umE = parseFloat(document.getElementById('um_E').value) || 0, umL = parseFloat(document.getElementById('um_L').value) || 0, umN = parseFloat(document.getElementById('um_n').value) || 1;
+            const umA = umOD > umID ? Math.PI / 4 * (umOD * umOD - umID * umID) : 0;
+            const km_uniform = (umA > 0 && umE > 0 && umL > 0) ? umA * umE / (umL * umN) : 0;
+            document.getElementById('um_A').value = umA ? umA.toFixed(4) : '';
+            document.getElementById('km_uniform').value = km_uniform ? km_uniform.toFixed(0) : '';
+            const km = userValues.has('km') ? (parseFloat(document.getElementById('km').value) || 0) : (km_uniform || km_series || km_calc);
+            if (!userValues.has('km') && (km_uniform || km_series)) setValue('km', km, 2);
 
             // Safety Factors
             // P = Ptot / N - Bi-directional solving
@@ -2292,6 +2386,9 @@
                 setValue('n0_eq', n0);
             }
 
+            const pvp = parseFloat(document.getElementById('pv_p').value) || 0;
+            document.getElementById('P_sep').value = (n0 > 0 && P > 0) ? (n0 * P).toFixed(1) : '';
+            document.getElementById('p_sep').value = (n0 > 0 && pvp > 0) ? (n0 * pvp).toFixed(0) : '';
             const n0_check = document.getElementById('n0_check');
             n0_check.classList.remove('hidden');
             if (n0 < 1) {
@@ -2433,6 +2530,14 @@
             const v = document.getElementById('nut_pick').value;
             if (!v) return;
             const e = document.getElementById('H'); e.value = v;
+            e.dispatchEvent(new Event('input', {bubbles: true}));
+        }
+
+        function pressLoad() {
+            const p = parseFloat(document.getElementById('pv_p').value), D = parseFloat(document.getElementById('pv_D').value);
+            if (!(p > 0 && D > 0)) return;
+            const e = document.getElementById('Ptot');
+            e.value = (p * Math.PI / 4 * D * D).toFixed(1);
             e.dispatchEvent(new Event('input', {bubbles: true}));
         }
 </script>

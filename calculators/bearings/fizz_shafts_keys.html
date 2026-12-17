@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shafts and Keys Design Calculator (Fizz)</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+    <script src="../lib/mathjax/es5/tex-mml-svg.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -406,6 +406,7 @@
     <div class="container">
         <div class="pdf-column">
             <div class="pdf-container">
+                
                 <embed src="../../documents/bearings/fizz_shafts_keys.pdf" type="application/pdf" id="pdf">
                 <div class="click-overlay" id="click-overlay"></div>
                 <svg id="pdf-crosshairs" class="crosshairs-overlay">
@@ -502,12 +503,30 @@
                         </select>
                         <span class="unit"></span>
                     </div>
+                    <div class="hint"><b>One part at a time.</b> If the shaft has more than one part (e.g. a gear AND a belt sheave), do the first one, write down its forces, then <b>change Component Type</b> to the next part, then <b>enter that part's own D</b> (e.g. sheave diameter, not the gear's). Changing the type clears D for you. Each part's forces go at its own point in the FBD page.</div>
 
                     <div class="input-row">
                         <label>Pitch Diameter (D):</label>
                         <input type="number" id="D_pitch" step="any" oninput="syncAllInstances('D_pitch'); markAsUser('D_pitch'); calculate()">
                         <span class="unit">in</span>
                     </div>
+                    <div class="input-row">
+                        <label>Gear helper: number of teeth N:</label>
+                        <input type="number" id="pd_N" step="any" oninput="gearD()">
+                        <span class="unit">teeth</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Diametral pitch P<sub>d</sub> (inch gears):</label>
+                        <input type="number" id="pd_Pd" step="any" oninput="gearD()">
+                        <span class="unit">teeth/in</span>
+                    </div>
+                    <div class="input-row">
+                        <label>or Module m (metric gears):</label>
+                        <input type="number" id="pd_m" step="any" oninput="gearD()">
+                        <span class="unit">mm</span>
+                    </div>
+                    <div class="hint">Gear: fill N and <b>either</b> P<sub>d</sub> (inch gears) <b>or</b> module m in mm (metric gears), whichever the question gives. D fills in, in inches. Sheave/sprocket: type D directly (sheave diameter is given; sprocket D = p/sin(180°/N)).</div>
+                    <div class="hint">W<sub>t</sub> = 2T/D below always shows. For a <b>gear</b> it is the tangential force. For a <b>chain sprocket</b> it is the chain pull on the shaft (use it directly). For a <b>belt</b> it is only the net pull F<sub>1</sub>−F<sub>2</sub>; use <b>Shaft Force from Belt</b> further down instead.</div>
 
                     <div class="equation-block">
                         <div class="equation-latex">
@@ -515,7 +534,7 @@
                         </div>
                         <div class="equation-inputs">
                             <div class="var-input">
-                                <label>W<sub>t</sub></label>
+                                <label id="Wt_eq_lbl">W<sub>t</sub></label>
                                 <input type="number" id="Wt_eq" step="any" oninput="syncAllInstances('Wt_eq'); markAsUser('Wt_eq'); calculate()">
                                 <span class="unit-inline">[lbf]</span>
                             </div>
@@ -542,6 +561,7 @@
                             <input type="number" id="phi" value="20" step="any" oninput="syncAllInstances('phi'); markAsUser('phi'); calculate()">
                             <span class="unit">deg</span>
                         </div>
+                        <div class="hint">Pressure angle: problems often write it as "20° full depth", "20° involute" or "14½° teeth". That angle is φ. If none is given, use 20°.</div>
                         <div class="equation-block">
                             <div class="equation-latex">
                                 $$W_r = W_t \tan(\phi)$$
@@ -568,6 +588,35 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="spur-inputs"><div class="note"><b>Mating gear at an angle?</b> Wr points from the mesh toward this gear's centre; Wt is perpendicular to it. If the other gear is straight above/below, Wr is vertical and Wt horizontal. If it is straight beside (left/right), they swap: Wr horizontal, Wt vertical. Either way, no split needed. Otherwise enter the angle of the line from this gear's centre to the mating gear's centre, measured from horizontal:</div>
+                    <div class="input-row">
+                        <label>Mesh line angle α (from horizontal):</label>
+                        <input type="number" id="mesh_ang" step="any" oninput="calculate()">
+                        <span class="unit">deg</span>
+                    </div>
+                    <div class="hint">α is measured <b>from horizontal</b>: <b>90°</b> = mating gear straight above or below · <b>0°</b> = mating gear straight beside (left/right) · anything else = in between, read it off the figure.</div>
+                    <div class="input-row">
+                        <label>W<sub>r</sub> horizontal part (W<sub>r</sub>·cosα):</label>
+                        <input type="number" id="Wr_h" class="computed" readonly step="any">
+                        <span class="unit">lbf</span>
+                    </div>
+                    <div class="input-row">
+                        <label>W<sub>r</sub> vertical part (W<sub>r</sub>·sinα):</label>
+                        <input type="number" id="Wr_v" class="computed" readonly step="any">
+                        <span class="unit">lbf</span>
+                    </div>
+                    <div class="input-row">
+                        <label>W<sub>t</sub> horizontal part (W<sub>t</sub>·sinα):</label>
+                        <input type="number" id="Wt_h" class="computed" readonly step="any">
+                        <span class="unit">lbf</span>
+                    </div>
+                    <div class="input-row">
+                        <label>W<sub>t</sub> vertical part (W<sub>t</sub>·cosα):</label>
+                        <input type="number" id="Wt_v" class="computed" readonly step="any">
+                        <span class="unit">lbf</span>
+                    </div>
+                    <div class="hint">Add the horizontal parts together (→ Fz) and the vertical parts together (→ Fy). Signs: Wr pushes <b>away from</b> the mating gear; Wt's direction depends on rotation (state your assumption).</div></div>
 
                     <div class="subsection helical-inputs hidden">
                         <h3>Helical Gear Forces</h3>
@@ -615,7 +664,34 @@
                             <input type="number" id="F_belt_shaft" class="computed" readonly step="any">
                             <span class="unit">lbf</span>
                         </div>
-                        <div class="note">Uses T from Step 1 and D = sheave pitch diameter above. Resolve into x/y using the belt angle.</div>
+                        <div class="note">Uses T from Step 1 and D = sheave pitch diameter above.</div>
+                        <div class="note"><b>F<sub>1</sub>, F<sub>2</sub>:</b> F<sub>1</sub> = <b>tight</b> side tension, F<sub>2</sub> = <b>slack</b> (loose) side. <b>F<sub>1</sub>−F<sub>2</sub></b> = 2T/D is the difference that turns the pulley (torque). <b>F<sub>1</sub>+F<sub>2</sub></b> = F<sub>shaft</sub> is what pulls on the shaft (both sides pull toward the other pulley), so F<sub>shaft</sub> goes in the FBD.</div>
+                    <div class="input-row">
+                        <label>Tight side F<sub>1</sub>:</label>
+                        <input type="number" id="F1_belt" class="computed" readonly step="any">
+                        <span class="unit">lbf</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Slack side F<sub>2</sub>:</label>
+                        <input type="number" id="F2_belt" class="computed" readonly step="any">
+                        <span class="unit">lbf</span>
+                    </div>
+                        <div class="input-row">
+                            <label>Belt angle θ from horizontal (from the figure):</label>
+                            <input type="number" id="belt_ang" step="any" oninput="calculate()">
+                            <span class="unit">deg</span>
+                        </div>
+                        <div class="input-row">
+                            <label>Horizontal part F·cosθ (→ Fz in FBD):</label>
+                            <input type="number" id="F_belt_h" class="computed" readonly step="any">
+                            <span class="unit">lbf</span>
+                        </div>
+                        <div class="input-row">
+                            <label>Vertical part F·sinθ (→ Fy in FBD):</label>
+                            <input type="number" id="F_belt_v" class="computed" readonly step="any">
+                            <span class="unit">lbf</span>
+                        </div>
+                        <div class="hint">Signs: the belt pulls the shaft <b>toward the other pulley</b>. Give each part a + or − in the FBD page to match that direction (e.g. down = −Fy).</div>
                     </div>
                 </div>
 
@@ -627,11 +703,33 @@
                     </div>
                     <div class="subsection">
                         <h3>Step 8: Resultant Shear & Moment</h3>
+                        <div class="hint"><b>Letters differ from the FBD page.</b> Here the shaft runs along z, so the two "across" directions are x and y. On <i>fbd_analysis</i> the shaft runs along x, so they are y and z. Copy: V<sub>x</sub>, V<sub>y</sub> here = V<sub>z</sub>, V<sub>y</sub> there; bending M<sub>x</sub>, M<sub>y</sub> here = M<sub>y</sub>, M<sub>z</sub> there. (Mx on the FBD page is <b>torque</b>, not bending.)</div>
                         <div class="equation-block">
                             <div class="equation-latex">
                                 $$V = \sqrt{V_x^2 + V_y^2} \quad\quad M = \sqrt{M_x^2 + M_y^2}$$
                             </div>
                         </div>
+                        <div class="input-row">
+                            <label>V<sub>x</sub> (= V<sub>z</sub> on FBD page):</label>
+                            <input type="number" id="r_Vx" step="any" oninput="resultantVM()">
+                            <span class="unit">lbf</span>
+                        </div>
+                        <div class="input-row">
+                            <label>V<sub>y</sub> (= V<sub>y</sub> on FBD page):</label>
+                            <input type="number" id="r_Vy" step="any" oninput="resultantVM()">
+                            <span class="unit">lbf</span>
+                        </div>
+                        <div class="input-row">
+                            <label>M<sub>x</sub> (= M<sub>y</sub> on FBD page):</label>
+                            <input type="number" id="r_Mx" step="any" oninput="resultantVM()">
+                            <span class="unit">lbf·in</span>
+                        </div>
+                        <div class="input-row">
+                            <label>M<sub>y</sub> (= M<sub>z</sub> on FBD page):</label>
+                            <input type="number" id="r_My" step="any" oninput="resultantVM()">
+                            <span class="unit">lbf·in</span>
+                        </div>
+                        <div class="hint">Fill these and V and M below fill in. Signs don't matter (they get squared). At a bearing, V<sub>x</sub>, V<sub>y</sub> = the bearing's two reaction forces. Or type V and M directly.</div>
                         <div class="input-row">
                             <label>Resultant Shear (V):</label>
                             <input type="number" id="V_shear" step="any" oninput="syncAllInstances('V_shear'); markAsUser('V_shear'); calculate()">
@@ -691,7 +789,7 @@
                         <span class="unit">ksi</span>
                     </div>
                     <div class="note">
-                        📋 Look up from material tables (Mott Appendix 3). Common: AISI 1045 cold drawn: S<sub>u</sub> = 91 ksi, S<sub>y</sub> = 77 ksi
+                        📋 Look up from material tables (<a href="#" onclick="openMott(804);return false">Mott Appendix 3 ↗</a>). Common: AISI 1045 cold drawn: S<sub>u</sub> = 91 ksi, S<sub>y</sub> = 77 ksi
                     </div>
                 </div>
 
@@ -758,7 +856,7 @@
                         <span class="unit">ksi</span>
                     </div>
                     <div class="note">
-                        📋 <strong>Look up from graph in PDF (Fig 5-8)</strong> using S<sub>u</sub> and manufacturing method. For machined/cold drawn steel with S<sub>u</sub> ≈ 90 ksi: s<sub>n</sub> ≈ 30-35 ksi
+                        📋 <strong>Look up from graph in PDF (Fig 5-8)</strong> (in the Mott textbook: <a href="#" onclick="openMott(196);return false">Fig 5-11 ↗</a>) using S<sub>u</sub> and manufacturing method. For machined/cold drawn steel with S<sub>u</sub> ≈ 90 ksi: s<sub>n</sub> ≈ 30-35 ksi
                     </div>
                 </div>
 
@@ -796,25 +894,36 @@
                     </div>
                     <div class="equation-block">
                         <div class="equation-latex">
-                            $$C_s = \left(\frac{D}{0.3}\right)^{-0.11} \quad \text{for } 0.3 < D \leq 2 \text{ in}$$
-                        </div>
-                        <div class="equation-inputs">
-                            <div class="var-input">
-                                <label>C<sub>s</sub></label>
-                                <input type="number" id="Cs_eq" step="any" oninput="syncAllInstances('Cs_eq'); markAsUser('Cs_eq'); calculate()">
-                                <span class="unit-inline">[-]</span>
-                            </div>
-                            <span>= (</span>
-                            <div class="var-input">
-                                <label>D<sub>est</sub></label>
-                                <input type="number" id="D_est_eq" step="any" oninput="syncAllInstances('D_est_eq'); markAsUser('D_est_eq'); calculate()">
-                                <span class="unit-inline">[in]</span>
-                            </div>
-                            <span>/ 0.3)<sup>-0.11</sup></span>
+                            $$C_s = \begin{cases} 1.0 & D \le 0.3\text{ in} \\ \left(\dfrac{D}{0.3}\right)^{-0.11} & 0.3 < D \le 2\text{ in} \\ 0.859 - 0.02125\,D & D > 2\text{ in} \end{cases}$$
                         </div>
                     </div>
+                    <div class="input-row">
+                        <label>Range used for this D<sub>est</sub>:</label>
+                        <input type="text" id="Cs_range" class="computed" readonly style="text-align:left">
+                    </div>
+                    <div class="input-row">
+                        <label>C<sub>s</sub> if D ≤ 0.3 in:</label>
+                        <input type="number" id="Cs_r1" class="computed" readonly step="any">
+                        <span class="unit">1.0</span>
+                    </div>
+                    <div class="input-row">
+                        <label>C<sub>s</sub> = (D/0.3)<sup>−0.11</sup> (0.3–2 in):</label>
+                        <input type="number" id="Cs_r2" class="computed" readonly step="any">
+                        <span class="unit">-</span>
+                    </div>
+                    <div class="input-row">
+                        <label>C<sub>s</sub> = 0.859 − 0.02125D (D &gt; 2 in):</label>
+                        <input type="number" id="Cs_r3" class="computed" readonly step="any">
+                        <span class="unit">-</span>
+                    </div>
+                    <div class="input-row">
+                        <label><strong>C<sub>s</sub> used:</strong></label>
+                        <input type="number" id="Cs_eq" step="any" oninput="syncAllInstances('Cs_eq'); markAsUser('Cs_eq'); calculate()">
+                        <span class="unit">-</span>
+                    </div>
+                    <input type="hidden" id="D_est_eq">
                     <div class="note">
-                        D ≤ 0.3": C<sub>s</sub> = 1.0 | 0.3" < D ≤ 2": C<sub>s</sub> = (D/0.3)<sup>-0.11</sup> | D > 2": C<sub>s</sub> = 0.859 - 0.02125D
+                        <b>How to iterate:</b> 1) Guess D<sub>est</sub> (≈2 in is fine). 2) Read D from Step 17. 3) If it's quite different from your guess (e.g. guess 2, got 0.3 or 2.5), type that D here as the new D<sub>est</sub> and read Step 17 again. 4) Stop when D barely changes (usually after 1 redo). Do this <b>separately for each location</b> (e.g. bearing A and bearing C).
                     </div>
                 </div>
 
@@ -933,21 +1042,32 @@
                         Use this equation when torque or bending moment is present. Uses s'<sub>n</sub> from Step 16.
                     </div>
 
+                    <div class="hint">No bending moment or torque at this spot (e.g. an end bearing like A)? Use the shear-only diameter instead:</div>
+                    <div class="equation-block">
+                        <div class="equation-latex">$$D_{shear} = \sqrt{\frac{2.94\,K_t\,V\,N}{s'_n}}$$</div>
+                    </div>
+                    <div class="input-row">
+                        <label>Shear-only Diameter (D<sub>shear</sub>):</label>
+                        <input type="number" id="D_shear" class="computed" readonly step="any">
+                        <span class="unit">in</span>
+                    </div>
+
+                    <div class="input-row">
+                        <label>Next standard size above D<sub>min</sub> (main formula):</label>
+                        <input type="text" id="D_std_main" class="computed" readonly style="text-align:left">
+                    </div>
+                    <div class="input-row">
+                        <label>Next standard size above D<sub>shear</sub>:</label>
+                        <input type="text" id="D_std_shear" class="computed" readonly style="text-align:left">
+                    </div>
+                    <div class="hint">From Mott <b><a href="#" onclick="openMott(801);return false">Table A2-1, Preferred Basic Sizes ↗</a></b> (Appendix 2, textbook p. 784). Fractional column is the usual choice for inch shafts. Use whichever diameter (main or shear-only) applies at this location.</div>
                     <div class="input-row">
                         <label><strong>Standard Diameter (D<sub>std</sub>):</strong></label>
-                        <div class="equation-block">
-                            <div class="equation-latex">$$D_{shear} = \sqrt{\frac{2.94\,K_t\,V\,N}{s'_n}}$$</div>
-                        </div>
-                        <div class="input-row">
-                            <label>Shear-only Diameter (D<sub>shear</sub>):</label>
-                            <input type="number" id="D_shear" class="computed" readonly step="any">
-                            <span class="unit">in</span>
-                        </div>
                         <input type="number" id="D_std" class="lookup" step="any" oninput="syncAllInstances('D_std'); markAsUser('D_std'); calculate()">
                         <span class="unit">in</span>
                     </div>
                     <div class="note">
-                        Round up D<sub>min</sub> to nearest standard size from Table A2-1
+                        Type your chosen standard size here (e.g. from the boxes above). <a href="#" onclick="openMott(801);return false">Open Table A2-1 ↗</a>
                     </div>
                 </div>
 
@@ -1409,12 +1529,17 @@
 
         function updateForceInputs() {
             const compType = document.getElementById('component_type').value;
+            // New part = new diameter: clear the old D and gear helper so it isn't reused by mistake
+            ['pd_N', 'pd_Pd', 'pd_m', 'D_pitch', 'D_pitch_eq'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+            if (typeof userValues !== 'undefined') { userValues.delete('D_pitch'); userValues.delete('D_pitch_eq'); }
 
             // Hide all inputs initially
             document.querySelectorAll('.spur-inputs, .helical-inputs, .bevel-inputs, .belt-inputs').forEach(el => {
                 el.classList.add('hidden');
             });
 
+            const wl = document.getElementById('Wt_eq_lbl');
+            if (wl) wl.innerHTML = (compType === 'vbelt' || compType === 'flatbelt') ? 'F<sub>1</sub>−F<sub>2</sub> (net pull, NOT shaft force)' : compType === 'chain' ? 'F<sub>chain</sub> (shaft force)' : 'W<sub>t</sub>';
             // Show relevant inputs
             if (compType === 'spur') {
                 document.querySelectorAll('.spur-inputs').forEach(el => el.classList.remove('hidden'));
@@ -1538,10 +1663,23 @@
                 ? (2 * T / D_pitch) * (k_belt + 1) / (k_belt - 1) : 0;
             const fbEl = document.getElementById('F_belt_shaft');
             if (fbEl) fbEl.value = F_belt ? F_belt.toFixed(2) : '';
+            const f2b = (F_belt && k_belt > 1) ? (2 * T / D_pitch) / (k_belt - 1) : 0;
+            document.getElementById('F1_belt').value = f2b ? (k_belt * f2b).toFixed(2) : '';
+            document.getElementById('F2_belt').value = f2b ? f2b.toFixed(2) : '';
+            const bAng = parseFloat(document.getElementById('belt_ang').value);
+            const bh = document.getElementById('F_belt_h'), bv = document.getElementById('F_belt_v');
+            if (F_belt && !isNaN(bAng)) { bh.value = (F_belt * Math.cos(bAng * Math.PI / 180)).toFixed(2); bv.value = (F_belt * Math.sin(bAng * Math.PI / 180)).toFixed(2); }
+            else { bh.value = ''; bv.value = ''; }
             // Sync to Wr equation boxes
             syncValue('Wt_eq2', Wt, 2);
             syncValue('phi_eq', phi, 2);
             syncValue('Wr_eq', Wr, 2);
+            const mAng = parseFloat(document.getElementById('mesh_ang').value);
+            const mset = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+            if (!isNaN(mAng) && Wt) { const a = mAng * Math.PI / 180;
+                mset('Wr_h', (Wr * Math.cos(a)).toFixed(2)); mset('Wr_v', (Wr * Math.sin(a)).toFixed(2));
+                mset('Wt_h', (Wt * Math.sin(a)).toFixed(2)); mset('Wt_v', (Wt * Math.cos(a)).toFixed(2)); }
+            else ['Wr_h', 'Wr_v', 'Wt_h', 'Wt_v'].forEach(id => mset(id, ''));
             syncAllInstances('Wr_eq');
 
             // Fatigue factors and modified endurance strength
@@ -1581,6 +1719,11 @@
             }
             syncValue('D_est_eq', D_est, 4);
             syncValue('Cs_eq', Cs, 4);
+            const csSet = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+            csSet('Cs_r1', D_est <= 0.3 ? '1.0000' : '');
+            csSet('Cs_r2', (D_est > 0.3 && D_est <= 2) ? Math.pow(D_est / 0.3, -0.11).toFixed(4) : '');
+            csSet('Cs_r3', D_est > 2 ? (0.859 - 0.02125 * D_est).toFixed(4) : '');
+            csSet('Cs_range', D_est <= 0.3 ? 'D ≤ 0.3 in → Cs = 1.0' : D_est <= 2 ? '0.3 < D ≤ 2 in → Cs = (D/0.3)^−0.11' : 'D > 2 in → Cs = 0.859 − 0.02125D');
             syncValue('Cs_eq2', Cs, 4);
             syncAllInstances('Cs_eq');
 
@@ -1626,6 +1769,13 @@
             const D_shear = (sn_prime > 0 && V_shear > 0) ? Math.sqrt(2.94 * Kt * V_shear * N_design / (sn_prime * 1000)) : 0;
             const dsEl = document.getElementById('D_shear');
             if (dsEl) dsEl.value = D_shear ? D_shear.toFixed(4) : '';
+            // Next standard sizes from Mott Table A2-1 (Preferred Basic Sizes)
+            const frac = [['1/4',.25],['5/16',.3125],['3/8',.375],['7/16',.4375],['1/2',.5],['9/16',.5625],['5/8',.625],['11/16',.6875],['3/4',.75],['7/8',.875],['1',1],['1-1/4',1.25],['1-1/2',1.5],['1-3/4',1.75],['2',2],['2-1/4',2.25],['2-1/2',2.5],['2-3/4',2.75],['3',3],['3-1/4',3.25],['3-1/2',3.5],['3-3/4',3.75],['4',4],['4-1/4',4.25],['4-1/2',4.5],['4-3/4',4.75],['5',5],['5-1/4',5.25],['5-1/2',5.5],['5-3/4',5.75],['6',6]];
+            const dec = [0.3,0.4,0.5,0.6,0.8,1.0,1.2,1.4,1.6,1.8,2.0,2.2,2.4,2.6,2.8,3.0,3.2,3.4,3.6,3.8,4.0,4.2,4.4,4.6,4.8,5.0,5.2,5.4,5.6,5.8,6.0,6.5,7.0];
+            const nextStd = d => { if (!(d > 0)) return ''; const f = frac.find(x => x[1] >= d - 1e-9), c = dec.find(x => x >= d - 1e-9);
+                return (f ? f[0] + ' in (' + f[1] + ')' : '—') + '  |  decimal: ' + (c != null ? c.toFixed(2) + ' in' : '—'); };
+            const sm = document.getElementById('D_std_main'), ss = document.getElementById('D_std_shear');
+            if (sm) sm.value = nextStd(D_min); if (ss) ss.value = nextStd(D_shear);
 
             // Bearing load rating
             const R_bearing = parseFloat(document.getElementById('R_bearing').value) || 0;
@@ -1765,6 +1915,35 @@
             }
         }
         document.addEventListener('DOMContentLoaded', () => { try { calcShigleyShaft(); } catch (e) {} });
+
+        function gearD() {
+            const N = parseFloat(document.getElementById('pd_N').value), Pd = parseFloat(document.getElementById('pd_Pd').value), m = parseFloat(document.getElementById('pd_m').value);
+            let D = 0;
+            if (N > 0 && Pd > 0) D = N / Pd; else if (N > 0 && m > 0) D = m * N / 25.4;
+            if (!D) return;
+            const e = document.getElementById('D_pitch'); e.value = +D.toFixed(4);
+            e.dispatchEvent(new Event('input', {bubbles: true}));
+        }
+
+        function resultantVM() {
+            const g = id => parseFloat(document.getElementById(id).value);
+            const vx = g('r_Vx'), vy = g('r_Vy'), mx = g('r_Mx'), my = g('r_My');
+            const put = (id, v) => { const e = document.getElementById(id); e.value = +v.toFixed(2); e.dispatchEvent(new Event('input', {bubbles: true})); };
+            if (!isNaN(vx) || !isNaN(vy)) put('V_shear', Math.hypot(vx || 0, vy || 0));
+            if (!isNaN(mx) || !isNaN(my)) put('M', Math.hypot(mx || 0, my || 0));
+        }
+
+        // ---- Open pages of the Mott textbook in the left PDF panel ----
+        // Mott textbook: original_documents/M325M.pdf
+        const MOTT_PDF = '../../original_documents/M325M.pdf';
+        const GUIDE_PDF = '../../documents/bearings/fizz_shafts_keys.pdf';
+        function swapPdf(src) {
+            const old = document.getElementById('pdf');
+            const e = document.createElement('embed');
+            e.type = 'application/pdf'; e.id = 'pdf'; e.src = src;
+            old.replaceWith(e);
+        }
+        function openMott(page) { window.open(MOTT_PDF + '#page=' + page, '_blank'); }
 </script>
 </body>
 </html>

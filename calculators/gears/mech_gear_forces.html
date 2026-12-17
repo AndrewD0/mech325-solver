@@ -6,8 +6,7 @@
     <title>Gear Forces Calculator</title>
 
     <!-- MathJax for LaTeX rendering -->
-    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script id="MathJax-script" async src="../lib/mathjax/es5/tex-mml-svg.js"></script>
 
     <style>
         * {
@@ -380,6 +379,8 @@
                         <input type="number" id="spur_phi" step="0.01" oninput="markAsUser('spur_phi'); calculateSpur()">
                         <span class="unit">deg (pressure angle)</span>
                     </div>
+
+                    <div class="hint">"20° full depth" / "20° involute" in the question = pressure angle φ = 20°. Default 20° if not given.</div>
                 </div>
 
                 <div class="divider"></div>
@@ -637,6 +638,8 @@
                         <input type="number" id="bevel_phi" step="0.01" oninput="markAsUser('bevel_phi'); calculateBevel()">
                         <span class="unit">deg (pressure angle)</span>
                     </div>
+
+                    <div class="hint">"20° full depth" / "20° involute" in the question = pressure angle φ = 20°. Default 20° if not given.</div>
 
                     <div class="var-input">
                         <label>γ =</label>
