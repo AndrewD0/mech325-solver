@@ -827,6 +827,7 @@
                 <!-- Step 6: Bearing Reliability -->
                 <div class="section">
                     <h2>Step 6: Calculate Bearing Reliability</h2>
+                    <div class="note"><b>Read the wording:</b> "combined / total reliability R" → type R here. "R for <b>each</b> bearing" → type R² here (2 bearings), e.g. each 90% → R<sub>tot</sub> = 0.81, so each R<sub>i</sub> = 0.90.</div>
                     <div class="input-row">
                         <label>Total Reliability (R<sub>tot</sub>):</label>
                         <input type="number" id="Rtot" step="any" min="0" max="1" oninput="syncAllInstances('Rtot'); markAsUser('Rtot'); calculate()">
@@ -1003,6 +1004,7 @@
                 <!-- Step 8: Bearing Selection -->
                 <div class="section">
                     <h2>Step 8: Select Tentative Bearings</h2>
+                    <div class="note"><b>Two checks:</b> 1) rating (one-row radial C<sub>10</sub>) <b>≥ your calculated C<sub>10</sub></b>; 2) if the question gives the <b>shaft diameter</b> at that bearing, the bearing <b>bore must match it</b>. Match the bore first, then pick the first rating that's big enough. (Bible shaft section, step 22: "use the C value and the minimum diameter of the shaft at the bearing".) No shaft size given → smallest bearing with enough rating.</div>
                     <div class="note">
                         📋 Use <a href="#" onclick="goToPage(4)">tapered bearing table (pages 4-5)</a> to select bearings with One-Row Radial rating ≥ C<sub>10</sub> calculated.
                     </div>
@@ -1356,10 +1358,10 @@
 
             // Axial loads
             const Fa = parseFloat(document.getElementById('Fa').value) || 0;
+            // Fae follows Fa unless the user typed their own Fae
+            const faeUser = typeof userValues !== 'undefined' && userValues.has('Fae');
+            if (!faeUser) document.getElementById('Fae').value = Fa ? Fa.toFixed(2) : '';
             const Fae = parseFloat(document.getElementById('Fae').value) || Fa;
-            if (document.getElementById('Fae').value === '') {
-                document.getElementById('Fae').value = Fa.toFixed(2);
-            }
 
             // Step 2: Induced loads
             const KA = parseFloat(document.getElementById('KA').value) || 1.5;

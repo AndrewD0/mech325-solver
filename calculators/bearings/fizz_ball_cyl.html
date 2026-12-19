@@ -477,6 +477,7 @@
                 <!-- Step 2: Radial Load -->
                 <div class="section">
                     <h2>Step 2: Calculate Radial Load</h2>
+                    <div class="note"><b>One bearing at a time.</b> Enter one bearing's reaction (its two parts from the FBD page, e.g. F<sub>y</sub>, F<sub>z</sub>), read C<sub>10</sub> in <b>Step 7</b>, pick the bearing in <b>Step 8</b>, then come back and enter the other bearing's reaction. If the two loads are almost equal, one run with the bigger load covers both (same bearing at each).</div>
                     <div class="input-row">
                         <label>Force X-Component (F<sub>x</sub>):</label>
                         <input type="number" id="Fx" step="any" oninput="syncAllInstances('Fx'); markAsUser('Fx'); calculate()">
@@ -516,6 +517,7 @@
                 <!-- Combined Loading: Axial Load -->
                 <div class="section combined-only hidden">
                     <h2>Axial (Thrust) Load</h2>
+                    <div class="note"><b>Is there an axial load?</b> Only if something on the shaft pushes <b>along</b> it: <b>helical gears, bevel gears, worm gears, power screws</b>, fan/propeller thrust. <b>Belts, chains/sprockets and spur gears don't</b> → leave F<sub>a</sub> = 0 (radial only). Only the thrust bearing carries F<sub>a</sub>.</div>
                     <div class="input-row">
                         <label>Axial Load (F<sub>a</sub>):</label>
                         <input type="number" id="Fa" step="any" oninput="syncAllInstances('Fa'); markAsUser('Fa'); calculate()">
@@ -596,7 +598,7 @@
                         <span class="unit">kh</span>
                     </div>
                     <div class="note">
-                        📋 See <a href="#" onclick="goToPage(3)">Table 11-4</a> for design life values. Yellow input can be edited if needed.
+                        📋 See <a href="#" onclick="goToPage(2)">Table 11-4</a> for design life values. Yellow input can be edited if needed.
                     </div>
                 </div>
 
@@ -696,7 +698,7 @@
                         <span class="unit">-</span>
                     </div>
                     <div class="note">
-                        📋 See <a href="#" onclick="goToPage(3)">Table 11-5</a> for application factors. Typical range: 1.0 to 3.0.
+                        📋 See <a href="#" onclick="goToPage(2)">Table 11-5</a> for application factors. Typical range: 1.0 to 3.0.
                     </div>
                 </div>
 
@@ -768,6 +770,33 @@
                             <span>)</span>
                         </div>
                     </div>
+                    <div class="note"><b>Unit check:</b> C<sub>10</sub> comes out in the same unit as the load you typed (lbf in → lbf out, N in → N out). Shigley Tables 11-2/11-3 are in <b>kN</b>.</div>
+                    <div class="input-row">
+                        <label>Load was entered in:</label>
+                        <select id="c10_unit" onchange="c10Convert()">
+                            <option value="lbf">lbf</option>
+                            <option value="N">N</option>
+                        </select>
+                    </div>
+                    <div class="input-row">
+                        <label>C<sub>10</sub> in kN (for the tables):</label>
+                        <input type="number" id="C10_kN" class="computed" readonly step="any">
+                        <span class="unit">kN</span>
+                    </div>
+                    <div class="input-row">
+                        <label>C<sub>10</sub> in lbf:</label>
+                        <input type="number" id="C10_lbf" class="computed" readonly step="any">
+                        <span class="unit">lbf</span>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Reverse: Life from x<sub>D</sub> (how long until replacement?)</h2>
+                    <div class="note">Use when the question gives x<sub>D</sub> (or the life in revolutions) and asks for hours/years. Life (rev) = x<sub>D</sub> × L<sub>10</sub>. Hours = rev / (60·n). Years (continuous) = hours / 8760. Replace at a scheduled visit → round <b>down</b> to whole years.</div>
+                    <div class="input-row"><label>x<sub>D</sub>:</label><input type="number" id="rv_xD" step="any" oninput="revLife()"><span class="unit">-</span></div>
+                    <div class="input-row"><label>Rating life L<sub>10</sub>:</label><input type="number" id="rv_L10" step="any" value="1000000" oninput="revLife()"><span class="unit">rev (10⁶ most; Timken 90×10⁶)</span></div>
+                    <div class="input-row"><label>Speed:</label><input type="number" id="rv_n" step="any" oninput="revLife()"><select id="rv_nu" onchange="revLife()"><option value="rpm">rpm</option><option value="rad">rad/s</option></select></div>
+                    <div class="input-row"><label>Life:</label><input type="text" id="rv_out" class="computed" readonly style="text-align:left"></div>
                 </div>
 
                 <!-- Combined Loading: Equivalent Load Calculation -->
@@ -897,8 +926,9 @@
                 <!-- Step 8: Bearing Selection -->
                 <div class="section">
                     <h2>Step 8: Select Bearing from Tables</h2>
+                    <div class="note"><b>Two checks:</b> 1) rating (one-row radial C<sub>10</sub>) <b>≥ your calculated C<sub>10</sub></b>; 2) if the question gives the <b>shaft diameter</b> at that bearing, the bearing <b>bore must match it</b>. Match the bore first, then pick the first rating that's big enough. (Bible shaft section, step 22: "use the C value and the minimum diameter of the shaft at the bearing".) No shaft size given → smallest bearing with enough rating.</div>
                     <div class="note">
-                        📋 Use <a href="#" onclick="goToPage(5)">Table 11-2 (Ball Bearings)</a> or <a href="#" onclick="goToPage(6)">Table 11-3 (Cylindrical Roller)</a> to select bearing with C<sub>10,table</sub> ≥ C<sub>10,calculated</sub>.
+                        📋 Use <a href="#" onclick="goToPage(3)">Table 11-2 (Ball Bearings)</a> or <a href="#" onclick="goToPage(4)">Table 11-3 (Cylindrical Roller)</a> to select bearing with C<sub>10,table</sub> ≥ C<sub>10,calculated</sub>.
                     </div>
                     <div class="input-row">
                         <label><strong>Bore Diameter:</strong></label>
@@ -1685,6 +1715,27 @@
                 safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
-    </script>
+    
+        function c10Convert() {
+            const c = parseFloat(document.getElementById('C10_calc_eq').value);
+            const u = document.getElementById('c10_unit').value;
+            const k = document.getElementById('C10_kN'), l = document.getElementById('C10_lbf');
+            if (!(c > 0)) { k.value = ''; l.value = ''; return; }
+            const N = u === 'lbf' ? c * 4.44822 : c;
+            k.value = (N / 1000).toFixed(3); l.value = (N / 4.44822).toFixed(1);
+        }
+        document.addEventListener('input', () => { try { c10Convert(); } catch (e) {} });
+        document.addEventListener('change', () => { try { c10Convert(); } catch (e) {} });
+
+        function revLife() {
+            const xD = parseFloat(document.getElementById('rv_xD').value), L10 = parseFloat(document.getElementById('rv_L10').value) || 1e6;
+            let n = parseFloat(document.getElementById('rv_n').value);
+            if (document.getElementById('rv_nu').value === 'rad') n = n * 60 / (2 * Math.PI);
+            const o = document.getElementById('rv_out');
+            if (!(xD > 0 && n > 0)) { o.value = ''; return; }
+            const rev = xD * L10, hrs = rev / (60 * n), yrs = hrs / 8760;
+            o.value = rev.toExponential(3) + ' rev = ' + hrs.toFixed(0) + ' h = ' + yrs.toFixed(2) + ' years → replace every ' + Math.floor(yrs) + ' yr';
+        }
+</script>
 </body>
 </html>

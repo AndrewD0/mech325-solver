@@ -1086,6 +1086,16 @@
                     <button class="reset-btn" onclick="resetAll()">🔄 Reset All</button>
                 </div>
 
+                <div class="section">
+                    <h3>Metric problem? Convert first (this page works in in, lbf, kpsi, Mpsi)</h3>
+                    <div class="input-row"><label>mm →</label><input type="number" id="cv_mm" step="any" oninput="springConv()"><span class="unit">in = <b id="cv_mm_o">–</b></span></div>
+                    <div class="input-row"><label>N →</label><input type="number" id="cv_N" step="any" oninput="springConv()"><span class="unit">lbf = <b id="cv_N_o">–</b></span></div>
+                    <div class="input-row"><label>MPa →</label><input type="number" id="cv_MPa" step="any" oninput="springConv()"><span class="unit">kpsi = <b id="cv_MPa_o">–</b></span></div>
+                    <div class="input-row"><label>GPa →</label><input type="number" id="cv_GPa" step="any" oninput="springConv()"><span class="unit">Mpsi = <b id="cv_GPa_o">–</b></span></div>
+                    <div class="input-row"><label>N/mm (spring rate) →</label><input type="number" id="cv_k" step="any" oninput="springConv()"><span class="unit">lbf/in = <b id="cv_k_o">–</b></span></div>
+                    <div class="hint">Material constants: use the <b>kpsi·in<sup>m</sup></b> column of Table 10-4 for A (e.g. oil-tempered A229: A = 147, m = 0.187) and G in Mpsi from Table 10-5 (A229: 11.2). Convert answers back: in × 25.4 = mm, lbf × 4.448 = N, kpsi × 6.895 = MPa. Safety factors and coil counts have no units.</div>
+                </div>
+
                 <!-- Basic Geometry -->
                 <div class="section">
                     <h2>Spring Geometry</h2>
@@ -1200,6 +1210,17 @@
                         <input type="number" id="Na" step="any" oninput="syncAllInstances('Na'); markAsUser('Na'); calculate()">
                         <span class="unit">-</span>
                     </div>
+                    <div class="input-row">
+                        <label>Know the spring rate k instead? k:</label>
+                        <input type="number" id="k_known" step="any" oninput="calculate()">
+                        <span class="unit">lbf/in</span>
+                    </div>
+                    <div class="input-row">
+                        <label>N<sub>a</sub> = d⁴G / (8D³k):</label>
+                        <input type="number" id="Na_from_k" class="computed" readonly step="any">
+                        <span class="unit">coils (type it into N<sub>a</sub> above)</span>
+                    </div>
+                    <div class="hint">k = F / y if the question gives a force and the deflection it causes (e.g. 50 N over 15 mm → 3.333 N/mm = 19.03 lbf/in). Needs d, D and G filled.</div>
 
                     <h3>End Coils Calculation (depends on end type)</h3>
                     <div class="equation-block">
@@ -1406,6 +1427,12 @@
                             </div>
                         </div>
 
+                        <div class="input-row">
+                            <label><strong>Static yield SF at F<sub>max</sub>: n = S<sub>sy</sub> / τ<sub>max</sub></strong></label>
+                            <input type="number" id="ny_Fmax" class="computed" readonly step="any">
+                            <span class="unit">- (uses S<sub>sy</sub> from the solid-check section)</span>
+                        </div>
+                        <div class="hint">"Maximum shear stress and yielding factor of safety" (static spring) = these two. S<sub>sy</sub> ≈ 0.45 S<sub>ut</sub> (music wire, hard-drawn) or 0.50 S<sub>ut</sub> (oil-tempered, alloy), 0.35 for stainless/nonferrous (Table 10-6). Comment: n &gt; ~1.2 is OK.</div>
                         <h4>Alternating Stress</h4>
                         <div class="equation-block">
                             <div class="equation-latex">$$\tau_a = \frac{\tau_{max} - \tau_{min}}{2}$$</div>
@@ -1705,6 +1732,10 @@
                             </div>
                         </div>
 
+                        <div class="note"><b>"Compressed to its solid length"?</b> If the question gives the free length L<sub>0</sub>, the force to close it solid is F<sub>s</sub> = k(L<sub>0</sub> − L<sub>s</sub>) (Shigley), not (1+ξ)F<sub>max</sub>. Use these:</div>
+                        <div class="input-row"><label>F<sub>s</sub> = k(L<sub>0</sub> − L<sub>s</sub>):</label><input type="number" id="Fs_L0" class="computed" readonly step="any"><span class="unit">lbf</span></div>
+                        <div class="input-row"><label>τ<sub>s</sub> = K<sub>B</sub>·8F<sub>s</sub>D/(πd³):</label><input type="number" id="tau_s_L0" class="computed" readonly step="any"><span class="unit">kpsi</span></div>
+                        <div class="input-row"><label>n<sub>s</sub> = S<sub>sy</sub>/τ<sub>s</sub> (closed solid):</label><input type="number" id="ns_L0" class="computed" readonly step="any"><span class="unit">-</span></div>
                         <div id="ns_check" style="display:none;">
                             <!-- Dynamic safety factor check -->
                         </div>
@@ -2516,6 +2547,7 @@
             const tau_m = (tau_max + tau_min) / 2;
 
             setValue('tau_max_eq', tau_max);
+            { const SsyV = parseFloat(document.getElementById('Ssy').value) || 0; const e = document.getElementById('ny_Fmax'); if (e) e.value = (SsyV && tau_max) ? (SsyV / tau_max).toFixed(3) : ''; }
             setValue('tau_min_eq', tau_min);
             setValue('tau_a_eq', tau_a);
             setValue('tau_m_eq', tau_m);
@@ -2555,6 +2587,15 @@
             const Ssy = parseFloat(document.getElementById('Ssy').value) || 0;
             const ns = tau_s !== 0 ? Ssy / tau_s : 0;
 
+            // Solid from free length (Shigley): Fs = k (L0 - Ls)
+            const FsL = (k && L0 > Ls) ? k * (L0 - Ls) : 0;
+            const tauL = FsL ? KB * 8 * FsL * D / (Math.PI * d * d * d) / 1000 : 0;
+            document.getElementById('Fs_L0').value = FsL ? FsL.toFixed(3) : '';
+            document.getElementById('tau_s_L0').value = tauL ? tauL.toFixed(3) : '';
+            document.getElementById('ns_L0').value = (tauL && Ssy) ? (Ssy / tauL).toFixed(3) : '';
+            // Na from a known spring rate
+            const kKnown = parseFloat(document.getElementById('k_known').value) || 0;
+            document.getElementById('Na_from_k').value = (kKnown && d && D && G) ? (Math.pow(d, 4) * G * 1e6 / (8 * Math.pow(D, 3) * kKnown)).toFixed(3) : '';
             setValue('Fs_eq', Fs);
             setValue('tau_s_eq', tau_s);
             setValue('ns_eq', ns);
@@ -3136,6 +3177,12 @@
                 safeTypeset().catch((err) => console.log('MathJax error:', err));
             }
         });
-    </script>
+    
+        function springConv() {
+            const g = id => parseFloat(document.getElementById(id).value), put = (id, v) => document.getElementById(id).textContent = isNaN(v) ? '–' : +v.toFixed(5);
+            put('cv_mm_o', g('cv_mm') / 25.4); put('cv_N_o', g('cv_N') / 4.44822); put('cv_MPa_o', g('cv_MPa') / 6.89476);
+            put('cv_GPa_o', g('cv_GPa') / 6.89476); put('cv_k_o', g('cv_k') * 25.4 / 4.44822);
+        }
+</script>
 </body>
 </html>

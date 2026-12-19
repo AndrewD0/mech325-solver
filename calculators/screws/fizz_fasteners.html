@@ -589,6 +589,22 @@
                         <input type="number" id="d" step="any" oninput="syncAllInstances('d'); markAsUser('d'); calculate()">
                         <span class="unit" id="unit_d">in</span>
                     </div>
+                    <div class="input-row">
+                        <label>Minimum length L<sub>min</sub> (from above):</label>
+                        <input type="number" id="L_min_show" class="computed" readonly step="any">
+                        <span class="unit">in or mm</span>
+                    </div>
+                    <div class="input-row">
+                        <label><strong>Bolt length L used</strong> (next standard size):</label>
+                        <input type="number" id="L_auto" class="computed" readonly step="any">
+                        <span class="unit">in or mm</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Or type the length the question gives / you choose:</label>
+                        <input type="number" id="L_user" step="any" oninput="calculate()">
+                        <span class="unit">in or mm</span>
+                    </div>
+                    <div class="hint">L must be a <b>standard length</b>, rounded <b>up</b> from L<sub>min</sub>. Inches: next ¼ in (Fizz). Metric: next preferred size from Shigley Table A-17 (… 40, 50, 60, 80, 100, 120, 160, 200 mm; 2nd choice 45, 55, 70, 90 … if allowed). If the question gives L, type it in the box above, since it overrides.</div>
                 </div>
 
                 <!-- Step 2: Bolt Stiffness -->
@@ -870,6 +886,22 @@
                         <span class="hint">Use l/2 for symmetric joint, or full thickness for one side</span>
                     </div>
 
+                    <div class="note"><strong>D partway down a cone:</strong> when a cone crosses into another material (or plate), the next piece starts wider: D = D<sub>start</sub> + 2·(depth)·tan 30°. The cones always meet at the <b>middle of the grip</b> (l/2), not at the plate line, so split each cone wherever the material changes.</div>
+                    <div class="input-row">
+                        <label>D<sub>start</sub> (head / washer / nut face, ≈1.5d):</label>
+                        <input type="number" id="dD_start" step="any" oninput="coneD()">
+                        <span class="unit">in or mm</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Depth from the head/nut to where the new piece starts:</label>
+                        <input type="number" id="dD_depth" step="any" oninput="coneD()">
+                        <span class="unit">in or mm</span>
+                    </div>
+                    <div class="input-row">
+                        <label>D for the next piece = D<sub>start</sub> + 2·depth·tan30°:</label>
+                        <input type="number" id="dD_out" class="computed" readonly step="any">
+                        <span class="unit">in or mm</span>
+                    </div>
                     <h3>Frustum Member Stiffness (Single Cone)</h3>
                     <div class="equation-block">
                         <div class="equation-latex">$$k = \frac{0.5774 \pi E d}{\ln\left(\frac{(1.155t + D - d)(D + d)}{(1.155t + D + d)(D - d)}\right)}$$</div>
@@ -915,6 +947,43 @@
                     <div class="note">
                         💡 Symmetric joint, same material: two identical frustums in series, each t = l/2, so k<sub>m</sub> = k/2 (not 2k).
                     </div>
+                    <div class="note"><strong>Exponential curve fit (Wileman, Shigley Eq. 8-23)</strong>, use when the question says "use the exponential curve fit" instead of frustums:
+                        k<sub>m</sub> = E·d·A·e<sup>B·d/l</sup>, l = total grip. For two <b>different</b> materials (e.g. steel head on cast iron), do each material with the <b>full grip l</b>, take <b>2×</b> that as its half, then combine the halves in series below.</div>
+                    <div class="input-row">
+                        <label>Material (Table 8-8):</label>
+                        <select id="wl_mat" onchange="wileman()">
+                            <option value="0.78715,0.62873,206.8">Steel (E = 206.8 GPa)</option>
+                            <option value="0.79670,0.63816,71.0">Aluminum (E = 71.0 GPa)</option>
+                            <option value="0.79568,0.63553,118.6">Copper (E = 118.6 GPa)</option>
+                            <option value="0.77871,0.61616,100.0">Gray cast iron (E = 100 GPa)</option>
+                            <option value="0.78952,0.62914,0">General expression</option>
+                        </select>
+                    </div>
+                    <div class="input-row">
+                        <label>E of this material:</label>
+                        <input type="number" id="wl_E" step="any" oninput="wileman()">
+                        <span class="unit">MPa (or psi)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Bolt diameter d:</label>
+                        <input type="number" id="wl_d" step="any" oninput="wileman()">
+                        <span class="unit">mm (or in)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>Total grip l:</label>
+                        <input type="number" id="wl_l" step="any" oninput="wileman()">
+                        <span class="unit">mm (or in)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>k<sub>m</sub> = E·d·A·e<sup>Bd/l</sup> (whole joint, one material):</label>
+                        <input type="number" id="wl_k" class="computed" readonly step="any">
+                        <span class="unit">N/mm (or lbf/in)</span>
+                    </div>
+                    <div class="input-row">
+                        <label>2 × k<sub>m</sub> (this material's half, for series):</label>
+                        <input type="number" id="wl_k2" class="computed" readonly step="any">
+                        <span class="unit">N/mm (or lbf/in)</span>
+                    </div>
                     <div class="note">
                         <strong>Series combination helper:</strong> compute k for each frustum above (change D, t<sub>f</sub>, E<sub>m</sub> each time) and type them here. Blank boxes are ignored.
                     </div>
@@ -932,7 +1001,7 @@
                     </div>
                     <div class="note">
                         <strong>Uniform member helper (no frustum):</strong> use when the question says the member is "compressed uniformly", e.g. a cylinder tube or sleeve clamped by tie rods. The whole ring is a bar spring: k = A·E/L, shared by n bolts.<br>
-                        A = π/4 (OD² − ID²). If OD (wall thickness) is not given, assume one and state it.
+                        A = π/4 (OD² − ID²). If OD (wall thickness) is not given, assume one and state it.<br><b>Washers too?</b> Copy k<sub>m</sub> per bolt (below) into <b>k1</b> of the series helper, put each washer's k (A·E/t) into k2, k3, and the series result is used instead.
                     </div>
                     <div class="input-row">
                         <label>Member outer diameter OD:</label>
@@ -997,6 +1066,7 @@
                             <input type="number" id="pv_D" step="any" oninput="pressLoad()">
                             <span class="unit">in (or mm)</span>
                         </div>
+                        <div class="hint">This is the diameter of the <b>pressurized area</b> (cylinder bore, or "effective sealing / gasket diameter"), <b>not</b> the bolt diameter d. E.g. cylinder bore 1.375 in, or sealing diameter 150 mm, while the bolts are only ¼ in or M12.</div>
                         <div class="input-row">
                             <label>Total Load (P<sub>tot</sub>):</label>
                             <input type="number" id="Ptot" step="any" oninput="syncAllInstances('Ptot'); markAsUser('Ptot'); calculate()">
@@ -1058,6 +1128,14 @@
 
                 <!-- Preload and Torque -->
                 <div class="section">
+                    <div class="note" style="border-left:4px solid #8e44ad">
+                        <strong>"Which failure modes should be analyzed?" (justify, no calc)</strong><br>
+                        • <b>Static load factor / yield (n<sub>L</sub>, n<sub>p</sub>):</b> yes if there is an <b>axial (tension) external load</b> on the bolts.<br>
+                        • <b>Joint separation (n<sub>0</sub>):</b> yes if an axial load tries to pull the parts apart, especially if the joint must seal (pressure, gasket, leaks). Once separated, the bolt takes the whole load.<br>
+                        • <b>Shear of the bolts:</b> only if there is a <b>side (transverse) load</b> or torque across the joint that friction from the preload can't carry. Pure axial load or rotation held by something else → no.<br>
+                        • <b>Fatigue:</b> yes if the load <b>cycles</b> (repeated strokes, pressure on/off, vibration). A one-time or steady load → no.<br>
+                        • <b>Thread stripping / tightening failure:</b> usually no, since standard nuts are stronger than the bolt, and a bolt that survives tightening survives service.
+                    </div>
                     <h2>Preload and Torque</h2>
                     <div class="note">
                         <strong>Which preload option?</strong><br>
@@ -1988,8 +2066,15 @@
             calculate();
         }
 
+        let _lastUnits = 'inches';
         function updateUnits() {
             const units = document.getElementById('unit_system').value;
+            if (units !== _lastUnits) {
+                // switch default steel modulus with the unit system, unless the user typed their own
+                const Eb = document.getElementById('Eb');
+                if (Eb && (typeof userValues === 'undefined' || !userValues.has('Eb'))) Eb.value = units === 'inches' ? '30000000' : '207000';
+                _lastUnits = units;
+            }
             const unitText = units === 'inches' ? 'in' : 'mm';
             const areaText = units === 'inches' ? 'in²' : 'mm²';
             const stiffText = units === 'inches' ? 'lbf/in' : 'N/mm';
@@ -1998,6 +2083,12 @@
             const torqueText = units === 'inches' ? 'lb·in' : 'N·mm';
             const modulusText = units === 'inches' ? 'psi' : 'MPa';
 
+            const inlineMap = { '[in]': '[mm]', '[in²]': '[mm²]', '[kpsi]': '[MPa]', '[lbf/in]': '[N/mm]', '[lbf]': '[N]', '[lbf·in]': '[N·mm]', '[psi]': '[MPa]' };
+            document.querySelectorAll('.unit-inline').forEach(el => {
+                if (!el.dataset.inch) el.dataset.inch = el.textContent.trim();
+                const base = el.dataset.inch;
+                el.textContent = units === 'inches' ? base : (inlineMap[base] || base);
+            });
             document.querySelectorAll('[id^="unit_"]').forEach(el => {
                 const id = el.id.replace('unit_', '');
                 if (['t1', 't2_a', 't2_b', 'h', 'H', 'd', 'l', 'L', 'LT', 'ld', 'lt', 'D_fr', 'tf'].includes(id)) {
@@ -2059,8 +2150,13 @@
                 setValue('L_eq_b', L_min);
             }
 
-            // Round L up to nearest 0.25
-            const L = Math.ceil(L_min / 0.25) * 0.25;
+            // Round L up to a standard length: inches → next 1/4 in; mm → Table A-17 first-choice sizes
+            const A17 = [6,8,10,12,16,20,25,30,40,50,60,80,100,120,160,200,250,300,400,500];
+            let L_auto = units === 'inches' ? Math.ceil(L_min / 0.25 - 1e-9) * 0.25 : (A17.find(v => v >= L_min - 1e-9) || Math.ceil(L_min));
+            const L_user = parseFloat(document.getElementById('L_user').value) || 0;
+            const L = L_user || L_auto;
+            document.getElementById('L_min_show').value = L_min ? +L_min.toFixed(4) : '';
+            document.getElementById('L_auto').value = L_min ? L_auto : '';
 
             // Step 2: Bolt stiffness
             let LT;
@@ -2095,8 +2191,9 @@
                 kb = (Ad * At * Eb) / (Ad * lt + At * ld);
             }
 
-            // Sync kb to equation instances
-            setValue('kb_eq', kb, 2);
+            // If the question gives kb, use the typed value instead of the geometry result
+            if (userValues.has('kb')) { kb = parseFloat(document.getElementById('kb_eq').value) || kb; }
+            else setValue('kb_eq', kb, 2);
 
             // Step 3: Member stiffness - Frustum calculation
             const Em = parseFloat(document.getElementById('Em').value) || 30e6;
@@ -2138,7 +2235,7 @@
             const km_uniform = (umA > 0 && umE > 0 && umL > 0) ? umA * umE / (umL * umN) : 0;
             document.getElementById('um_A').value = umA ? umA.toFixed(4) : '';
             document.getElementById('km_uniform').value = km_uniform ? km_uniform.toFixed(0) : '';
-            const km = userValues.has('km') ? (parseFloat(document.getElementById('km').value) || 0) : (km_uniform || km_series || km_calc);
+            const km = userValues.has('km') ? (parseFloat(document.getElementById('km').value) || 0) : (km_series || km_uniform || km_calc);
             if (!userValues.has('km') && (km_uniform || km_series)) setValue('km', km, 2);
 
             // Safety Factors
@@ -2539,6 +2636,22 @@
             const e = document.getElementById('Ptot');
             e.value = (p * Math.PI / 4 * D * D).toFixed(1);
             e.dispatchEvent(new Event('input', {bubbles: true}));
+        }
+
+        function wileman() {
+            const [A, B, Egpa] = document.getElementById('wl_mat').value.split(',').map(Number);
+            const Ein = document.getElementById('wl_E');
+            if (document.activeElement && document.activeElement.id === 'wl_mat' && Egpa) Ein.value = Egpa * 1000;
+            const E = parseFloat(Ein.value), d = parseFloat(document.getElementById('wl_d').value), l = parseFloat(document.getElementById('wl_l').value);
+            const o = document.getElementById('wl_k'), o2 = document.getElementById('wl_k2');
+            if (!(E > 0 && d > 0 && l > 0)) { o.value = ''; o2.value = ''; return; }
+            const k = E * d * A * Math.exp(B * d / l);
+            o.value = k.toFixed(0); o2.value = (2 * k).toFixed(0);
+        }
+
+        function coneD() {
+            const D0 = parseFloat(document.getElementById('dD_start').value), z = parseFloat(document.getElementById('dD_depth').value);
+            document.getElementById('dD_out').value = (D0 > 0 && z >= 0) ? (D0 + 2 * z * Math.tan(Math.PI / 6)).toFixed(4) : '';
         }
 </script>
 </body>

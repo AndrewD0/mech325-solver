@@ -485,6 +485,33 @@
                     <div class="note">
                         Sum of all torques on shaft must equal zero (ΣT = 0)
                     </div>
+                    <div class="note"><b>No horsepower given?</b> Get T another way (leave P blank):</div>
+                    <div class="input-row">
+                        <label>Known belt on another pulley: tight F<sub>1</sub>:</label>
+                        <input type="number" id="kb_F1" step="any" oninput="calculate()">
+                        <span class="unit">lbf or N</span>
+                    </div>
+                    <div class="input-row">
+                        <label>slack F<sub>2</sub>:</label>
+                        <input type="number" id="kb_F2" step="any" oninput="calculate()">
+                        <span class="unit">lbf or N</span>
+                    </div>
+                    <div class="input-row">
+                        <label>that pulley's diameter D:</label>
+                        <input type="number" id="kb_D" step="any" oninput="calculate()">
+                        <span class="unit">in or mm</span>
+                    </div>
+                    <div class="input-row">
+                        <label>T = (F<sub>1</sub> − F<sub>2</sub>)·D/2:</label>
+                        <input type="number" id="kb_T" class="computed" readonly step="any">
+                        <span class="unit">lbf·in or N·mm</span>
+                    </div>
+                    <div class="input-row">
+                        <label>or type T directly:</label>
+                        <input type="number" id="T_direct" step="any" oninput="calculate()">
+                        <span class="unit">lbf·in or N·mm</span>
+                    </div>
+                    <div class="hint">Same T goes through the whole shaft, so use it below for the other pulley/gear. Keep units consistent (N and mm → N·mm).</div>
                 </div>
 
                 <!-- Step 2: Force Calculations -->
@@ -644,6 +671,11 @@
                             <input type="number" id="gamma" step="any" oninput="syncAllInstances('gamma'); markAsUser('gamma'); calculate()">
                             <span class="unit">deg</span>
                         </div>
+                        <div class="hint">γ = pitch (cone) angle of <b>this</b> gear, measured from its own axis. If a figure shows the full angle between both cone lines, halve it. Use the average (mid-face) diameter for D.</div>
+                        <div class="input-row"><label>W<sub>r</sub> = W<sub>t</sub>·tanφ·cosγ (radial):</label><input type="number" id="Wr_bev" class="computed" readonly step="any"><span class="unit">lbf or N</span></div>
+                        <div class="input-row"><label>W<sub>a</sub> = W<sub>t</sub>·tanφ·sinγ (axial):</label><input type="number" id="Wa_bev" class="computed" readonly step="any"><span class="unit">lbf or N</span></div>
+                        <div class="input-row"><label>Normal force |W| = W<sub>t</sub>/cosφ:</label><input type="number" id="Wn_bev" class="computed" readonly step="any"><span class="unit">lbf or N</span></div>
+                        <div class="hint">Directions on <b>this</b> gear at the mesh: W<sub>r</sub> toward its own axis, W<sub>a</sub> away from the cone apex (toward the gear's back), W<sub>t</sub> against the motion if it is the driver (with the motion if driven).</div>
                     </div>
 
                     <div class="subsection belt-inputs hidden">
@@ -654,7 +686,7 @@
                             <span class="unit">-</span>
                         </div>
                         <div class="note">
-                            Default: k = 5 for V-belts, k = 3 for flat belts
+                            Default: k = 5 for V-belts, k = 3 for flat belts. If the question says "slack side = X% of tight side", k = 100/X (e.g. 15% → k = 6.667).
                         </div>
                         <div class="equation-block">
                             <div class="equation-latex">$$F_{shaft} = \frac{2T}{D}\cdot\frac{k+1}{k-1}$$</div>
@@ -1244,7 +1276,19 @@
                     </div>
                 </div>
 
-                <div class="note">
+                <div class="note"><strong>Check a GIVEN key (find its safety factor):</strong> use when the question gives the key size and length and asks for the failure mode / SF. F = T/(D/2). Shear: τ = F/(W·L), n = S<sub>sy</sub>/τ. Bearing (crushing): σ = F/(L·H/2), n = S<sub>y</sub>/σ. The smaller n is the likely failure mode. Any consistent units (N, mm, MPa or lbf, in, psi).</div>
+                    <div class="input-row"><label>Torque T:</label><input type="number" id="kc_T" step="any" oninput="keyCheck()"><span class="unit">N·mm or lbf·in</span></div>
+                    <div class="input-row"><label>Shaft diameter D:</label><input type="number" id="kc_D" step="any" oninput="keyCheck()"><span class="unit">mm or in</span></div>
+                    <div class="input-row"><label>Key width W:</label><input type="number" id="kc_W" step="any" oninput="keyCheck()"><span class="unit">mm or in</span></div>
+                    <div class="input-row"><label>Key height H (= W if square):</label><input type="number" id="kc_H" step="any" oninput="keyCheck()"><span class="unit">mm or in</span></div>
+                    <div class="input-row"><label>Key length L:</label><input type="number" id="kc_L" step="any" oninput="keyCheck()"><span class="unit">mm or in</span></div>
+                    <div class="input-row"><label>S<sub>sy</sub> of key (or 0.577 S<sub>y</sub>):</label><input type="number" id="kc_Ssy" step="any" oninput="keyCheck()"><span class="unit">MPa or psi</span></div>
+                    <div class="input-row"><label>S<sub>y</sub> of key:</label><input type="number" id="kc_Sy" step="any" oninput="keyCheck()"><span class="unit">MPa or psi</span></div>
+                    <div class="input-row"><label>Force on key F = 2T/D:</label><input type="number" id="kc_F" class="computed" readonly step="any"><span class="unit">N or lbf</span></div>
+                    <div class="input-row"><label>n<sub>shear</sub> = S<sub>sy</sub>/τ:</label><input type="number" id="kc_ns" class="computed" readonly step="any"><span class="unit">-</span></div>
+                    <div class="input-row"><label>n<sub>bearing</sub> = S<sub>y</sub>/σ:</label><input type="number" id="kc_nb" class="computed" readonly step="any"><span class="unit">-</span></div>
+                    <div class="input-row"><label>Likely failure mode:</label><input type="text" id="kc_mode" class="computed" readonly style="text-align:left"></div>
+                    <div class="note">
                     <strong>Steps 29-31 (Manual):</strong> Verify key length is suitable (ideally &lt;1.5"), round to standard size, compute keyseat (S) and keyway (T) dimensions. See PDF page 122 for formulas.
                 </div>
 
@@ -1618,7 +1662,12 @@
             // Step 1: Torque
             const P = parseFloat(document.getElementById('P').value) || 0;
             const n = parseFloat(document.getElementById('n').value) || 0;
-            const T = n !== 0 ? 63000 * P / n : 0;
+            // Torque: from power+speed, else from a known belt/chain (F1−F2)·r, else typed directly
+            const kbF1 = parseFloat(document.getElementById('kb_F1').value) || 0, kbF2 = parseFloat(document.getElementById('kb_F2').value) || 0, kbD = parseFloat(document.getElementById('kb_D').value) || 0;
+            const T_belt = (kbF1 && kbD) ? Math.abs(kbF1 - kbF2) * kbD / 2 : 0;
+            document.getElementById('kb_T').value = T_belt ? T_belt.toFixed(2) : '';
+            const T_typed = parseFloat(document.getElementById('T_direct').value) || 0;
+            const T = (n !== 0 && P) ? 63000 * P / n : (T_belt || T_typed);
 
             // Sync to torque equation boxes
             syncValue('P_eq', P, 2);
@@ -1655,6 +1704,10 @@
                 const phi_rad = phi_bevel * Math.PI / 180;
                 const gamma_rad = gamma * Math.PI / 180;
                 Wr = Wt * Math.tan(phi_rad) * Math.cos(gamma_rad);
+                const Wa_b = Wt * Math.tan(phi_rad) * Math.sin(gamma_rad);
+                document.getElementById('Wr_bev').value = Wt ? Wr.toFixed(2) : '';
+                document.getElementById('Wa_bev').value = Wt ? Wa_b.toFixed(2) : '';
+                document.getElementById('Wn_bev').value = Wt ? (Wt / Math.cos(phi_rad)).toFixed(2) : '';
             }
 
             // Belt shaft force (guide step 2f/2g): F = (2T/D)(k+1)/(k-1)
@@ -1944,6 +1997,17 @@
             old.replaceWith(e);
         }
         function openMott(page) { window.open(MOTT_PDF + '#page=' + page, '_blank'); }
+
+        function keyCheck() {
+            const g = id => parseFloat(document.getElementById(id).value);
+            const T = g('kc_T'), D = g('kc_D'), W = g('kc_W'), H = g('kc_H') || g('kc_W'), L = g('kc_L'), Ssy = g('kc_Ssy'), Sy = g('kc_Sy');
+            const set = (id, v) => document.getElementById(id).value = v;
+            if (!(T > 0 && D > 0 && W > 0 && L > 0)) { ['kc_F', 'kc_ns', 'kc_nb', 'kc_mode'].forEach(i => set(i, '')); return; }
+            const F = 2 * T / D, tau = F / (W * L), sig = F / (L * H / 2);
+            const ns = Ssy > 0 ? Ssy / tau : NaN, nb = Sy > 0 ? Sy / sig : NaN;
+            set('kc_F', F.toFixed(2)); set('kc_ns', isNaN(ns) ? '' : ns.toFixed(3)); set('kc_nb', isNaN(nb) ? '' : nb.toFixed(3));
+            set('kc_mode', (isNaN(ns) || isNaN(nb)) ? '' : (nb < ns ? 'Bearing (crushing), n = ' + nb.toFixed(2) : 'Shear, n = ' + ns.toFixed(2)));
+        }
 </script>
 </body>
 </html>
